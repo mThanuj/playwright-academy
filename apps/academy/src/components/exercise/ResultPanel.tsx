@@ -21,6 +21,8 @@ export function ResultPanel(props: {
   submissionId?: string;
   /** Heading level for the status line; pick the level that fits the page outline. */
   headingLevel?: 2 | 3 | 4;
+  /** Text placed before the status line, for panels that sit inside a larger result. */
+  headingPrefix?: string;
 }) {
   const { result } = props;
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -42,6 +44,7 @@ export function ResultPanel(props: {
       className="space-y-4 rounded-md border border-line bg-raised p-4"
     >
       <Heading ref={headingRef} tabIndex={-1} className={`text-xl font-semibold ${tone}`}>
+        {props.headingPrefix}
         {headingText(result)}
       </Heading>
 

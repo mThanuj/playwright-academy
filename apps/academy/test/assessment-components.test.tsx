@@ -1,0 +1,110 @@
+// Server-render smoke tests for the assessment and reference UI: they check the copy and
+// structure that the end-to-end tests locate elements by.
+import type { AssessmentResultResponse, EvaluationResult } from '@academy/shared';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { Markdown } from '../src/components/Markdown.tsx';
+import { AssessmentResultView } from '../src/pages/assessment/AssessmentResultView.tsx';
+
+const html = (el: React.ReactElement) => renderToStaticMarkup(<MemoryRouter>{el}</MemoryRouter>);
+
+const codeResult: EvaluationResult = {
+  status: 'passed',
+  score: { percent: 100, breakdown: [] },
+  requirements: [],
+  errors: [],
+  logs: [],
+  findings: [],
+  recommendations: [],
+  limitations: [],
+};
+
+const result = (over: Partial<AssessmentResultResponse>): AssessmentResultResponse => ({
+  attemptId: 'attempt-1',
+  assessment: {
+    id: 'getting-started-assessment',
+    title: 'Getting started assessment',
+    moduleId: 'getting-started',
+    moduleTitle: 'Getting started',
+    passPercent: 70,
+    questionCount: 1,
+    exerciseCount: 1,
+  },
+  scorePercent: 100,
+  passed: true,
+  submittedAt: '2026-12-25T12:00:00Z',
+  items: [
+    {
+      itemId: 'q-one',
+      kind: 'question',
+      title: 'Print the folder',
+      correct: true,
+      earned: 1,
+      possible: 1,
+      feedback: 'Well done.',
+      explanation: 'Because `pwd` prints it.',
+      competencyIds: ['c-one'],
+    },
+    {
+      itemId: 'ex-one',
+      kind: 'exercise',
+      title: 'Print a checklist',
+      correct: false,
+      earned: 0,
+      possible: 2,
+      feedback: 'Close.',
+      explanation: '',
+      competencyIds: ['c-one'],
+      result: codeResult,
+    },
+  ],
+  recommendations: [
+    { kind: 'reference', id: 'glossary', title: 'Glossary', reason: 'Review the terms.' },
+  ],
+  ...over,
+});
+
+describe('AssessmentResultView', () => {
+  it('announces a pass and marks each item', () => {
+    const out = html(<AssessmentResultView result={result({})} />);
+    expect(out).toContain('Passed: 100%');
+    expect(out).toContain('Correct');
+    expect(out).toContain('Not correct');
+    expect(out).toContain('1 of 1 points');
+    expect(out).toContain('0 of 2 points');
+    expect(out).toContain('href="/reference/glossary"');
+    expect(out).toContain('Back to the curriculum');
+  });
+  it('uses a distinct heading for the code check so "Passed: n%" stays unique', () => {
+    const out = html(<AssessmentResultView result={result({})} />);
+    expect(out.match(/>Passed: 100%</g)).toHaveLength(1);
+    expect(out).toContain('Code check: Passed: 100%');
+  });
+  it('explains a miss with the pass mark', () => {
+    const out = html(<AssessmentResultView result={result({ scorePercent: 40, passed: false })} />);
+    expect(out).toContain('Not yet passed: 40% (pass mark 70%)');
+  });
+  it('retakes in place with a button, or by link when the page has no handler', () => {
+    const noop = () => undefined;
+    expect(html(<AssessmentResultView result={result({})} onRetake={noop} />)).toContain(
+      '<button type="button" class="rounded-md px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 bg-accent text-on-accent hover:bg-accent-strong">Retake assessment</button>',
+    );
+    expect(html(<AssessmentResultView result={result({})} />)).toContain(
+      'href="/assessments/getting-started-assessment"',
+    );
+  });
+});
+
+describe('Markdown headingIds', () => {
+  const md = '# Terminal & Node\n\n## `pwd` command\n\n## `pwd` command\n';
+  it('gives headings unique slugified ids when asked', () => {
+    const out = html(<Markdown headingIds>{md}</Markdown>);
+    expect(out).toContain('id="terminal-node"');
+    expect(out).toContain('id="pwd-command"');
+    expect(out).toContain('id="pwd-command-2"');
+  });
+  it('leaves headings alone by default', () => {
+    expect(html(<Markdown>{md}</Markdown>)).not.toContain('id=');
+  });
+});
