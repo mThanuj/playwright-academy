@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "node -e \"process.exit(0)\"",
+    "generate": "prisma generate",
     "migrate:dev": "prisma migrate dev",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
