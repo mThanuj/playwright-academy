@@ -24,10 +24,56 @@ const components: Components = {
   },
 };
 
-export function Markdown(props: { children: string; className?: string }) {
+// Minimal shape of the Markdown syntax tree; enough to give each heading a slugified id.
+interface MdNode {
+  type: string;
+  value?: string;
+  children?: MdNode[];
+  data?: { hProperties?: Record<string, unknown> };
+}
+
+function textOf(node: MdNode): string {
+  if (node.type === 'text' || node.type === 'inlineCode') return node.value ?? '';
+  return (node.children ?? []).map(textOf).join('');
+}
+
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** Gives every heading an id (the slugified text; repeats get -2, -3, ...) so it can be linked. */
+function remarkHeadingIds() {
+  return (tree: MdNode) => {
+    const seen = new Map<string, number>();
+    const visit = (node: MdNode) => {
+      if (node.type === 'heading') {
+        const base = slugify(textOf(node)) || 'section';
+        const count = (seen.get(base) ?? 0) + 1;
+        seen.set(base, count);
+        node.data = {
+          ...node.data,
+          hProperties: { ...node.data?.hProperties, id: count === 1 ? base : `${base}-${count}` },
+        };
+      }
+      node.children?.forEach(visit);
+    };
+    visit(tree);
+  };
+}
+
+const plugins = [remarkGfm];
+const pluginsWithHeadingIds = [remarkGfm, remarkHeadingIds];
+
+export function Markdown(props: { children: string; className?: string; headingIds?: boolean }) {
   return (
     <div className={`prose-academy${props.className ? ` ${props.className}` : ''}`}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown
+        remarkPlugins={props.headingIds ? pluginsWithHeadingIds : plugins}
+        components={components}
+      >
         {props.children}
       </ReactMarkdown>
     </div>
