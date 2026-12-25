@@ -1,0 +1,28 @@
+apps/api/package.json
+  h_2d5efb96d9194b 24
+docs/superpowers/plans/m1/task-01-workspace-shared.md
+  h_2d5efb96d9194b 308
+docs/superpowers/plans/m1/task-06-api-core.md
+  h_2d5efb96d9194b 13,532-621,661,888-898,1165-1167,1174-1175
+docs/superpowers/plans/m1/task-09-api-grading.md
+  h_2d5efb96d9194b 113,267
+docs/superpowers/plans/m1/task-10-api-progression.md
+  h_2d5efb96d9194b 287
+docs/superpowers/plans/m1/task-12-e2e-ci.md
+  h_2d5efb96d9194b 373-376
+docs/superpowers/plans/m1/task-14-final-verification.md
+  h_2d5efb96d9194b 15-18
+package-lock.json
+  h_2d5efb96d9194b 72,534-550,4589-4625,6489-6505,7049-7055
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "2f63fe1797c7448e2e0e4bc7d21d25f3f23b1f91",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
