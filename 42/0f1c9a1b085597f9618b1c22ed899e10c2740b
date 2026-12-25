@@ -1,0 +1,62 @@
+packages/curriculum/content/grading.ts
+  h_2d5efb96d9194b 1-4
+packages/curriculum/content/index.ts
+  h_2d5efb96d9194b 1-10
+packages/curriculum/scripts/check-content.ts
+  h_2d5efb96d9194b 1-23
+packages/curriculum/src/assemble.ts
+  h_2d5efb96d9194b 1-90
+packages/curriculum/src/default.ts
+  h_2d5efb96d9194b 1-7
+packages/curriculum/src/index.ts
+  h_2d5efb96d9194b 1-13
+packages/curriculum/src/load.ts
+  h_2d5efb96d9194b 1-122
+packages/curriculum/src/markdown.ts
+  h_2d5efb96d9194b 1-150
+packages/curriculum/src/public.ts
+  h_2d5efb96d9194b 1-43
+packages/curriculum/src/schema.ts
+  h_2d5efb96d9194b 1-112
+packages/curriculum/src/testing.ts
+  h_2d5efb96d9194b 1-8
+packages/curriculum/src/validate.ts
+  h_2d5efb96d9194b 1-263
+packages/curriculum/src/verify.ts
+  h_2d5efb96d9194b 1-75
+packages/curriculum/test/default-content.test.ts
+  h_2d5efb96d9194b 1-10
+packages/curriculum/test/fixtures/content/grading.ts
+  h_2d5efb96d9194b 1-82
+packages/curriculum/test/fixtures/content/index.ts
+  h_2d5efb96d9194b 1-226
+packages/curriculum/test/fixtures/content/lessons/lesson-a.md
+  h_2d5efb96d9194b 1-9
+packages/curriculum/test/fixtures/content/lessons/lesson-b.md
+  h_2d5efb96d9194b 1-25
+packages/curriculum/test/fixtures/content/lessons/lesson-c.md
+  h_2d5efb96d9194b 1-7
+packages/curriculum/test/fixtures/content/reference/fx-reference.md
+  h_2d5efb96d9194b 1-3
+packages/curriculum/test/load.test.ts
+  h_2d5efb96d9194b 1-105
+packages/curriculum/test/markdown.test.ts
+  h_2d5efb96d9194b 1-120
+packages/curriculum/test/validate.test.ts
+  h_2d5efb96d9194b 1-254
+packages/curriculum/test/verify.test.ts
+  h_2d5efb96d9194b 1-40
+packages/curriculum/vitest.config.ts
+  h_2d5efb96d9194b 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "420f1c9a1b085597f9618b1c22ed899e10c2740b",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
