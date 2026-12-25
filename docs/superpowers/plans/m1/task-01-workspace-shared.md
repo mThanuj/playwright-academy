@@ -299,7 +299,6 @@ export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.
     "@academy/shared": "*",
     "@prisma/adapter-better-sqlite3": "7.10.1",
     "@prisma/client": "7.10.1",
-    "better-sqlite3": "^13.2.0",
     "express": "^5.3.0",
     "prisma": "7.10.1",
     "zod": "^4.6.7"

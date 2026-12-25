@@ -375,6 +375,7 @@ and a notice "The code editor could not load, so a simple text box is shown inst
 
 `CodeExercise`:
 
+- The editor's `label` is exactly `Code for {exercise.title}` (e2e tests locate it by this accessible name).
 - Editor value = `state.draftCode ?? exercise.starterCode`. Autosave: debounce 1 s → `api.saveDraft`;
   show "Saved" / "Saving…" in a polite live region.
 - Buttons (in this order): **Run** (`api.run(code)` → `RunOutput`; Ctrl/Cmd+Enter), **Submit**
@@ -399,6 +400,7 @@ and a notice "The code editor could not load, so a simple text box is shown inst
 - Renders `questions` with `QuestionField` and a **Check answers** button (`api.submit(id, { kind: 'quiz', answers })`
   where each answer carries the question's `variantIndex`). Each fieldset has
   `data-question-id` and `data-variant-index` attributes (Task 12 uses them).
+- Option labels render the option text with inline Markdown (code spans allowed), so each radio/checkbox's accessible name is the text without Markdown syntax.
 - `QuestionField`: `<fieldset>` + `<legend>` with "Question N" + prompt (Markdown); code (if any) in
   a `<pre>`; `single` → radio group; `multi` → checkboxes with "Choose all that apply."; `fill-in` →
   text input labelled "Your answer"; `predict-output` → `<textarea>` labelled "What will be printed?
