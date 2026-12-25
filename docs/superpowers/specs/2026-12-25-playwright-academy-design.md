@@ -31,6 +31,8 @@ installation. No AI, no paid services, no accounts.
 | A5 | Database lives at `<repo>/data/academy.db` (gitignored), overridable via `ACADEMY_DATA_DIR`. | A beginner can find, back up, or delete it. |
 | A6 | Practice-app state is in-memory, seeded deterministically, and resettable. Persisting it across restarts adds nothing for learning. | Fast reset; deterministic tests. |
 | A7 | Content is authored in English. | i18n is out of scope. |
+| A8 | Prisma 7 does not auto-run `generate` after migrations; the generated client lives in `apps/api/src/generated/prisma` (gitignored) and is produced by the root `postinstall`. | CI and learners get it from `npm install`. |
+| A9 | The Practice Lab listener (:4500) is started from M3, when the first playground exists. M1 starts only :4400. | No empty server in M1. |
 
 ## 3. Runtime topology
 
@@ -110,7 +112,7 @@ learner-cli ──► shared, evaluation
 | UI | React 19.3, react-router 8 (library mode), Tailwind CSS 4.3 via `@tailwindcss/vite`, Vite 8 + `@vitejs/plugin-react` 6 |
 | Editor | `monaco-editor` 0.58 + `@monaco-editor/react` 4.7, loaded from the **local** bundle (no CDN, works offline) |
 | Markdown | `react-markdown` + `remark-gfm`, custom renderers for academy blocks |
-| Server | Express 5.3, run via `tsx` |
+| Server | Express 5.3, run directly by Node 26 native type stripping (`node apps/api/src/main.ts`); all TS uses erasable syntax only (`erasableSyntaxOnly`). No `tsx` (its CLI IPC pipe is also blocked by the dev sandbox). |
 | Data | Prisma 7.10 + `@prisma/adapter-better-sqlite3`, SQLite |
 | Validation | zod 4 |
 | Tests | Vitest 5 (unit/integration), Playwright Test 1.66 (+ `@axe-core/playwright`) for e2e |
@@ -162,7 +164,7 @@ content/
 | `Lesson` | id, moduleId, order, title, objectives[], estimatedMinutes, steps[] |
 | `LessonStep` | kind ∈ `learn` `observe` `guided` `challenge` `review` `apply`, markdown body, optional exerciseIds[]. "Validate" is not a separate step: it is the submit → EvaluationResult panel attached to `guided`/`challenge` exercises. `review` content (common mistakes, reference solution) follows the solution reveal policy. |
 | `Exercise` | id, version, kind ∈ `js-code` `quiz` (M1); `ts-code` `playwright` `design` (later), title, prompt (md), difficulty 1–5, competencyIds[], acceptanceCriteria[{id, text}], hints[] (ordered), starterCode, referenceSolution{code, explanation, alternatives, commonMistakes}, solutionPolicy |
-| `Question` | id, version, kind ∈ `single` `multi` `predict-output` `fill-in` `order`, prompt, options[{id, text}], competencyIds[] |
+| `Question` | id, version, kind ∈ `single` `multi` `predict-output` `fill-in` (M1; `order` from M2), competencyIds[], variants[{prompt, code?, options[{id, text}]}] (≥ 1 authored variant; assessments pick one per seed) |
 | `Assessment` | id, moduleId, title, passPercent, sections[{questionIds or exerciseIds, pick?}], maxVariantSeed |
 | `Grader` (private) | exerciseId, cases[{id, criterionId, kind, …}], requiredConstructs[], staticRules[] |
 | `QuestionKey` (private) | questionId, correct answer(s), per-option explanation, general explanation |
@@ -194,8 +196,7 @@ Hints are served one at a time on request and each reveal is recorded.
 | `Learner` | Single row: display name, theme, createdAt |
 | `LessonProgress` | lessonId, status (`not-started` `in-progress` `completed`), startedAt, completedAt, timeSpentSec, lastStepIndex |
 | `ExerciseProgress` | exerciseId, status (`not-started` `attempted` `passed`), attempts, hintsRevealed, bestScore, draftCode, solutionViewedAt |
-| `Submission` | id, exerciseId, exerciseVersion, source (`editor` `quiz` `cli`), payload JSON, createdAt |
-| `EvaluationResultRecord` | submissionId, status, score, result JSON (the `EvaluationResult` contract) |
+| `Submission` | id, exerciseId, exerciseVersion, source (`editor` `quiz` `cli`), payload JSON, status, scorePercent, result JSON (the `EvaluationResult` contract), createdAt. One row per graded attempt (submission and its result are 1:1, so one table). |
 | `AssessmentAttempt` | assessmentId, seed, startedAt, submittedAt, scorePercent, passed, answers JSON, result JSON |
 
 Competency levels and recommendations are **derived** on read from these tables (no stored
@@ -225,6 +226,8 @@ typed client built on the same schemas. Errors use one shape:
 | `GET /api/submissions?exerciseId=` / `GET /api/submissions/:id` | attempt history / full report |
 | `POST /api/assessments/:id/attempts` | start attempt (server picks seed → question variants) |
 | `POST /api/assessments/attempts/:attemptId/submit` | grade attempt, explain each answer |
+| `GET /api/reference` / `GET /api/reference/:slug` | reference library list / page (Markdown) |
+| `GET /api/assessments/:id` | assessment summary + attempt history |
 | `GET /api/dashboard` | progress summary, continue-learning, recommendations, competencies, recent submissions |
 | `POST /api/learner/reset` | wipe progress (confirmation in UI) |
 
@@ -277,7 +280,7 @@ Category = 'correctness' | 'coverage' | 'reliability' | 'robustness' | 'quality'
 - **Correctness** (M1): case kinds `stdout` (expected console lines, exact or normalized
   whitespace) and, from M2, `expression` (call learner function, deep-equal), `script` (assertion
   script).
-- **Quality**: AST rules via the TypeScript compiler API (`createSourceFile` parses JS and TS).
+- **Quality** (from M2; M1 exercises are output-graded and report "code style not evaluated" in `limitations`): AST rules via the TypeScript compiler API (`createSourceFile` parses JS and TS).
   Exercise-required constructs (e.g. "uses a `for…of` loop") are scored; general style rules are
   `advisory: true` and never reduce the score.
 - **Error explanations**: a rule table maps common errors (`ReferenceError: x is not defined`,
