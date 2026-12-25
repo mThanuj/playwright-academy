@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// Single learner per installation (id is always 1).
+model Learner {
+  id        Int      @id @default(1)
+  name      String   @default("Learner")
+  createdAt DateTime @default(now())
+}
+
+model LessonProgress {
+  lessonId      String    @id
+  status        String    @default("not-started") // not-started | in-progress | completed
+  lastStepIndex Int       @default(0)
+  timeSpentSec  Int       @default(0)
+  startedAt     DateTime?
+  completedAt   DateTime?
+  updatedAt     DateTime  @updatedAt
+}
+
+model ExerciseProgress {
+  exerciseId       String    @id
+  status           String    @default("not-started") // not-started | attempted | passed
+  attempts         Int       @default(0)
+  failedAttempts   Int       @default(0)
+  hintsRevealed    Int       @default(0)
+  bestScore        Int?
+  draftCode        String?
+  solutionViewedAt DateTime?
+  updatedAt        DateTime  @updatedAt
+}
+
+/// One row per graded attempt; the EvaluationResult is stored as JSON in `result`.
+model Submission {
+  id              String   @id @default(cuid())
+  exerciseId      String
+  exerciseVersion Int
+  source          String // editor | quiz | cli
+  payload         String // JSON SubmissionRequest
+  status          String // passed | failed | error
+  scorePercent    Int
+  result          String // JSON EvaluationResult
+  createdAt       DateTime @default(now())
+
+  @@index([exerciseId, createdAt])
+  @@index([createdAt])
+}
+
+model AssessmentAttempt {
+  id           String    @id @default(cuid())
+  assessmentId String
+  seed         Int
+  startedAt    DateTime  @default(now())
+  submittedAt  DateTime?
+  scorePercent Int?
+  passed       Boolean?
+  answers      String? // JSON AssessmentSubmitRequest
+  result       String? // JSON AssessmentResultResponse
+  @@index([assessmentId, startedAt])
+}
