@@ -1,0 +1,22 @@
+.prettierignore
+  h_2d5efb96d9194b 10
+docs/superpowers/plans/m1/task-08-lesson-workspace.md
+  h_2d5efb96d9194b 378,403
+docs/superpowers/plans/m1/task-11-assessment-results-ui.md
+  h_2d5efb96d9194b 1-113
+docs/superpowers/plans/m1/task-12-e2e-ci.md
+  h_2d5efb96d9194b 1-375
+package.json
+  h_2d5efb96d9194b 43-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "b907f90f88505ad5ec61848b2333f9db03188c58",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
