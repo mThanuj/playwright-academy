@@ -284,7 +284,7 @@ describe('recommendations', () => {
 `apps/api/test/progression-routes.test.ts`:
 
 ```ts
-import request from 'supertest';
+import request from './request.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DashboardResponseSchema } from '@academy/shared';
 import { createTestContext, fakeRunner } from './helpers.ts';

@@ -110,7 +110,7 @@ assessment evidence, recorded in the attempt).
 test with the real sandbox:
 
 ```ts
-import request from 'supertest';
+import request from './request.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RunResponseSchema, SubmissionResponseSchema } from '@academy/shared';
 import { createTestContext, fakeRunner } from './helpers.ts';
@@ -264,7 +264,7 @@ describe('solutions', () => {
 `apps/api/test/assessments.test.ts` (real sandbox for the code task; `random: () => 0` gives seed 0):
 
 ```ts
-import request from 'supertest';
+import request from './request.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { pickVariant } from '@academy/curriculum';
 import { AssessmentResultResponseSchema, AssessmentStartResponseSchema } from '@academy/shared';

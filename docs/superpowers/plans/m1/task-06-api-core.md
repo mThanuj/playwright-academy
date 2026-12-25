@@ -10,7 +10,7 @@ graceful shutdown). Grading and progression routers are created empty and mounte
 - Create: `apps/api/prisma.config.ts`, `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/<timestamp>_init/migration.sql` (generated)
 - Create: `apps/api/src/{config.ts,db.ts,errors.ts,app.ts,lookups.ts,progress.ts,solution-policy.ts,main.ts}`
 - Create: `apps/api/src/routes/{index.ts,curriculum.ts,lessons.ts,exercises.ts,reference.ts,grading.ts,progression.ts}`
-- Create: `apps/api/vitest.config.ts`, `apps/api/test/helpers.ts`
+- Create: `apps/api/vitest.config.ts`, `apps/api/test/helpers.ts`, `apps/api/test/request.ts`
 - Create: `scripts/dev.mjs`
 - Modify: `apps/api/package.json` (`"generate": "prisma generate"`)
 - Test: `apps/api/test/{solution-policy.test.ts,core-routes.test.ts,launcher.test.ts}`
@@ -529,6 +529,96 @@ export function fakeRunner(fn: (code: string) => Partial<SandboxOutcome>): CodeR
 }
 ```
 
+`apps/api/test/request.ts` (supertest-style helper over `light-my-request`: drives the Express app
+in-process with no listening socket, so the route suites run even where binding a local port is
+not allowed):
+
+```ts
+import inject from 'light-my-request';
+
+// Supertest-style helper that drives the Express app in-process (no listening socket), so the
+// API suite also runs where binding a local port is not allowed.
+type Dispatch = Parameters<typeof inject>[0];
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export interface TestResponse {
+  status: number;
+  headers: Record<string, string | string[] | number | undefined>;
+  text: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests read arbitrary JSON shapes
+  body: any;
+}
+
+class TestRequest implements PromiseLike<TestResponse> {
+  readonly #app: Dispatch;
+  readonly #method: Method;
+  readonly #url: string;
+  readonly #headers: Record<string, string> = {};
+  #payload: string | undefined;
+  #expected: number | undefined;
+
+  constructor(app: Dispatch, method: Method, url: string) {
+    this.#app = app;
+    this.#method = method;
+    this.#url = url;
+  }
+
+  set(name: string, value: string): this {
+    this.#headers[name.toLowerCase()] = value;
+    return this;
+  }
+
+  send(body: unknown): this {
+    if (typeof body === 'string') {
+      this.#payload = body;
+    } else {
+      this.#payload = JSON.stringify(body);
+      this.#headers['content-type'] ??= 'application/json';
+    }
+    return this;
+  }
+
+  expect(status: number): this {
+    this.#expected = status;
+    return this;
+  }
+
+  then<A = TestResponse, B = never>(
+    onFulfilled?: ((value: TestResponse) => A | PromiseLike<A>) | null,
+    onRejected?: ((reason: unknown) => B | PromiseLike<B>) | null,
+  ): PromiseLike<A | B> {
+    return this.#execute().then(onFulfilled, onRejected);
+  }
+
+  async #execute(): Promise<TestResponse> {
+    const res = await inject(this.#app, {
+      method: this.#method,
+      url: this.#url,
+      headers: this.#headers,
+      ...(this.#payload === undefined ? {} : { payload: this.#payload }),
+    });
+    const isJson = String(res.headers['content-type'] ?? '').includes('application/json');
+    const body: unknown = isJson && res.body ? JSON.parse(res.body) : {};
+    if (this.#expected !== undefined && res.statusCode !== this.#expected) {
+      throw new Error(
+        `${this.#method} ${this.#url}: expected status ${this.#expected}, got ${res.statusCode}: ${res.body.slice(0, 500)}`,
+      );
+    }
+    return { status: res.statusCode, headers: res.headers, text: res.body, body };
+  }
+}
+
+export default function request(app: Dispatch) {
+  return {
+    get: (url: string) => new TestRequest(app, 'GET', url),
+    post: (url: string) => new TestRequest(app, 'POST', url),
+    put: (url: string) => new TestRequest(app, 'PUT', url),
+    patch: (url: string) => new TestRequest(app, 'PATCH', url),
+    delete: (url: string) => new TestRequest(app, 'DELETE', url),
+  };
+}
+```
+
 `apps/api/test/solution-policy.test.ts`:
 
 ```ts
@@ -568,7 +658,7 @@ describe('solutionAvailability', () => {
 `apps/api/test/core-routes.test.ts`:
 
 ```ts
-import request from 'supertest';
+import request from './request.ts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   CurriculumResponseSchema,
@@ -795,7 +885,17 @@ async function waitFor(fn: () => Promise<boolean>, ms = 30_000) {
   throw new Error('timed out');
 }
 
-describe('launcher', () => {
+// Binding a local port is blocked in some sandboxed shells. Skip there with a visible reason, but
+// never in CI (GitHub sets CI=true), so CI always exercises the real launcher.
+const canListen = await new Promise<boolean>((done) => {
+  const probe = createServer();
+  probe.once('error', () => done(false));
+  probe.listen(0, '127.0.0.1', () => probe.close(() => done(true)));
+});
+const skipLauncher = !canListen && !process.env.CI;
+if (skipLauncher) console.warn('Skipping launcher tests: this shell cannot listen on 127.0.0.1.');
+
+describe.skipIf(skipLauncher)('launcher', () => {
   it('migrates, serves health on 127.0.0.1, and shuts down cleanly on SIGTERM', async () => {
     const dataDir = await mkdtemp(join(tmpdir(), 'academy-launch-'));
     dirs.push(dataDir);
@@ -1062,12 +1162,16 @@ for (const c of children) c.on('exit', (code) => code && code !== 0 && stop());
 - [ ] **Step 7: Run tests**
 
 Run: `npx vitest run --project api`
-Expected: all PASS (launcher test takes ~5–10 s).
+Expected: all PASS (launcher test takes ~5–10 s). If your shell cannot listen on 127.0.0.1, the
+launcher tests show as skipped with a warning: report that explicitly as "not verified here"; CI
+runs them.
 
 - [ ] **Step 8: Lint, format, typecheck, manual start**
 
 Run: `npm run lint && npx prettier --write apps/api scripts && npm run typecheck -w @academy/api`
 Then: `ACADEMY_DATA_DIR=$(mktemp -d) ACADEMY_PORT=4499 node apps/api/src/main.ts` in the background,
 `curl -s http://127.0.0.1:4499/api/health` → `{"status":"ok","contentVersion":"…"}`, then stop it.
+If listening fails with `EPERM` (sandboxed shell), skip this manual start and report it as not
+verified here.
 
 - [ ] **Step 9: Commit on your branch**: `git add -A && git commit -m "Add academy API core, persistence, and launcher"`.

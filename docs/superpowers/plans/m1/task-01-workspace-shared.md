@@ -305,8 +305,7 @@ export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/supertest": "^7.2.1",
-    "supertest": "^7.3.2"
+        "light-my-request": "^7.0.3"
   }
 }
 ```

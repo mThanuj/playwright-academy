@@ -12,6 +12,10 @@ superpowers:verification-before-completion.
   cd /tmp/pa-clone && npm ci && npm run verify
   ```
   Expected: lint, format, typecheck, unit/integration, content check, and e2e all pass.
+  This shell cannot listen on 127.0.0.1 (`EPERM`, even with the sandbox disabled), so the launcher
+  tests skip and e2e cannot run here. Evidence for those comes from the green GitHub Actions run
+  (CI=true forces the launcher tests on) and from the user's own terminal run, using the exact
+  commands handed over with absolute paths. The learner start check below is likewise the user's.
 - [ ] **Learner start check:** in the clone, `ACADEMY_PORT=4460 npm start` in the background; open
   `http://127.0.0.1:4460` with the `run` skill / browser automation; complete one exercise; stop
   with Ctrl+C (SIGINT); start again; confirm the dashboard still shows the progress. Stop it.

@@ -370,6 +370,10 @@ Run: `npx playwright install chromium && npm run test:e2e`
 Expected: all specs pass. On failure use superpowers:systematic-debugging: open the trace
 (`npx playwright show-trace <path>`), check the attached server log, and fix the app (or the test
 only if the test contradicts the copy specified in Tasks 5/8/11).
+If the shell cannot listen on 127.0.0.1 (`listen EPERM`, seen in the sandboxed agent shells), do
+not fake or skip silently: still run `npx playwright test --list -c tests/e2e/playwright.config.ts`
+(proves the specs compile and are discovered), report the e2e run as **not verified here**, and
+the controller verifies it through CI (Task 14) and the user's own run.
 
 - [ ] **Step 5:** `npm run typecheck && npx eslint tests && npx prettier --write tests .github` → clean.
 - [ ] **Step 6: Commit on your branch**: `git add -A && git commit -m "Add end-to-end tests and CI workflow"`.
