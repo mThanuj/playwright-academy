@@ -1,0 +1,22 @@
+packages/sandbox/src/harness.mjs
+  h_2d5efb96d9194b 1-139
+packages/sandbox/src/index.ts
+  h_2d5efb96d9194b 1-220
+packages/sandbox/test/permissions.test.ts
+  h_2d5efb96d9194b 1-61
+packages/sandbox/test/sandbox.test.ts
+  h_2d5efb96d9194b 1-133
+packages/sandbox/vitest.config.ts
+  h_2d5efb96d9194b 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "e665e5c0ab118d1a9e3dca2cfc46370109e445ce",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
