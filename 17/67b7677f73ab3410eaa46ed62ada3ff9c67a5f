@@ -1,0 +1,38 @@
+apps/academy/src/components/Markdown.tsx
+  h_2d5efb96d9194b 27-70,73-76
+apps/academy/src/components/exercise/ResultPanel.tsx
+  h_2d5efb96d9194b 24-25,47
+apps/academy/src/lib/format.ts
+  h_2d5efb96d9194b 1-34
+apps/academy/src/pages/assessment/AssessmentAttemptPage.tsx
+  h_2d5efb96d9194b 1-49
+apps/academy/src/pages/assessment/AssessmentPage.tsx
+  h_2d5efb96d9194b 1-366
+apps/academy/src/pages/assessment/AssessmentResultView.tsx
+  h_2d5efb96d9194b 1-149
+apps/academy/src/pages/assessment/routes.tsx
+  h_2d5efb96d9194b 2-7,9-16
+apps/academy/src/pages/reference/ReferenceListPage.tsx
+  h_2d5efb96d9194b 1-35
+apps/academy/src/pages/reference/ReferencePageView.tsx
+  h_2d5efb96d9194b 1-55
+apps/academy/src/pages/results/ResultsPage.tsx
+  h_2d5efb96d9194b 1-175
+apps/academy/src/pages/results/SubmissionReportPage.tsx
+  h_2d5efb96d9194b 1-143
+apps/academy/test/assessment-components.test.tsx
+  h_2d5efb96d9194b 1-110
+apps/academy/test/format.test.ts
+  h_2d5efb96d9194b 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "1767b7677f73ab3410eaa46ed62ada3ff9c67a5f",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
