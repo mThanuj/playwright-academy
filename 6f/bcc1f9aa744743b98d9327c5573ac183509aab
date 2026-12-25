@@ -1,0 +1,64 @@
+apps/academy/index.html
+  h_2d5efb96d9194b 1-22
+apps/academy/src/api/client.ts
+  h_2d5efb96d9194b 1-145
+apps/academy/src/api/useApi.ts
+  h_2d5efb96d9194b 1-40
+apps/academy/src/components/Layout.tsx
+  h_2d5efb96d9194b 1-101
+apps/academy/src/components/LevelBadge.tsx
+  h_2d5efb96d9194b 1-42
+apps/academy/src/components/Markdown.tsx
+  h_2d5efb96d9194b 1-35
+apps/academy/src/components/PageHeader.tsx
+  h_2d5efb96d9194b 1-17
+apps/academy/src/components/ProgressBar.tsx
+  h_2d5efb96d9194b 1-22
+apps/academy/src/components/States.tsx
+  h_2d5efb96d9194b 1-37
+apps/academy/src/components/StatusBadge.tsx
+  h_2d5efb96d9194b 1-43
+apps/academy/src/main.tsx
+  h_2d5efb96d9194b 1-11
+apps/academy/src/pages/CurriculumPage.tsx
+  h_2d5efb96d9194b 1-95
+apps/academy/src/pages/DashboardPage.tsx
+  h_2d5efb96d9194b 1-228
+apps/academy/src/pages/NotFoundPage.tsx
+  h_2d5efb96d9194b 1-16
+apps/academy/src/pages/PlaceholderRoutes.tsx
+  h_2d5efb96d9194b 1-5
+apps/academy/src/pages/SettingsPage.tsx
+  h_2d5efb96d9194b 1-202
+apps/academy/src/pages/assessment/routes.tsx
+  h_2d5efb96d9194b 1-3
+apps/academy/src/pages/lesson/routes.tsx
+  h_2d5efb96d9194b 1-3
+apps/academy/src/router.tsx
+  h_2d5efb96d9194b 1-20
+apps/academy/src/styles.css
+  h_2d5efb96d9194b 1-265
+apps/academy/src/theme/ThemeToggle.tsx
+  h_2d5efb96d9194b 1-59
+apps/academy/src/theme/theme.ts
+  h_2d5efb96d9194b 1-53
+apps/academy/test/client.test.ts
+  h_2d5efb96d9194b 1-74
+apps/academy/test/theme.test.ts
+  h_2d5efb96d9194b 1-14
+apps/academy/vite.config.ts
+  h_2d5efb96d9194b 1-9
+apps/academy/vitest.config.ts
+  h_2d5efb96d9194b 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "6fbcc1f9aa744743b98d9327c5573ac183509aab",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
