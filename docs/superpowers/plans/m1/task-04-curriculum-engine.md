@@ -2054,4 +2054,4 @@ Expected: tests PASS; script prints `Content OK (version …): 0 phase(s), 0 mod
 Run: `npm run lint && npx prettier --write packages/curriculum && npm run typecheck -w @academy/curriculum`
 Expected: clean.
 
-- [ ] **Step 12: Hand back to controller** (commit message: `Add curriculum loader, validator, and verifier`).
+- [ ] **Step 12: Commit on your branch**: `git add -A && git commit -m "Add curriculum loader, validator, and verifier"`.

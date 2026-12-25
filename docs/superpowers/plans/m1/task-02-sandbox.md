@@ -644,4 +644,4 @@ investigate with superpowers:systematic-debugging before changing limits; do not
 Run: `npm run lint && npx prettier --write packages/sandbox && npm run typecheck -w @academy/sandbox`
 Expected: clean.
 
-- [ ] **Step 7: Hand back to controller** (commit message: `Add sandboxed JavaScript runner`).
+- [ ] **Step 7: Commit on your branch**: `git add -A && git commit -m "Add sandboxed JavaScript runner"`.

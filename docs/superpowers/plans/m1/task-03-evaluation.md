@@ -1068,4 +1068,4 @@ Expected: all PASS.
 Run: `npm run lint && npx prettier --write packages/evaluation && npm run typecheck -w @academy/evaluation`
 Expected: clean.
 
-- [ ] **Step 6: Hand back to controller** (commit message: `Add evaluation engine for code and quiz exercises`).
+- [ ] **Step 6: Commit on your branch**: `git add -A && git commit -m "Add evaluation engine for code and quiz exercises"`.
