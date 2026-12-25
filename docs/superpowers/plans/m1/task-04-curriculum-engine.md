@@ -6,6 +6,7 @@ with precise messages, verifies that every reference solution passes and every s
 exposes public projections. Ships a small fixture curriculum other tasks test against.
 
 **Files:**
+
 - Create: `packages/curriculum/src/{index.ts,schema.ts,markdown.ts,assemble.ts,validate.ts,load.ts,public.ts,verify.ts,default.ts,testing.ts}`
 - Create: `packages/curriculum/content/index.ts`, `packages/curriculum/content/grading.ts` (empty
   sources; Task 7 fills them)
@@ -16,6 +17,7 @@ exposes public projections. Ships a small fixture curriculum other tasks test ag
 - Test: `packages/curriculum/test/{markdown.test.ts,validate.test.ts,load.test.ts,verify.test.ts,default-content.test.ts}`
 
 **Interfaces:**
+
 - Consumes: shared schemas (`PhaseSchema`, `CompetencySchema`, `QuestionDefinitionSchema`,
   `CodeGraderSchema`, `QuestionKeySchema`, `AcceptanceCriterionSchema`, `ReferenceSolutionSchema`,
   `LessonSchema`, `BlockSchema`, `DIAGRAM_NAMES`, `WIDGET_NAMES`, types), `evaluateCodeSubmission`,
@@ -73,6 +75,7 @@ v1 correct `a`), `fx-q-multi` (correct `a`,`c`), `fx-q-fill` (correct `pwd`)], p
 - [ ] **Step 1: Authoring schemas**
 
 `packages/curriculum/src/schema.ts`:
+
 ```ts
 import { z } from 'zod';
 import {
@@ -156,10 +159,19 @@ export const QuizExerciseDefinitionSchema = z.object({
 });
 export type QuizExerciseDefinition = z.infer<typeof QuizExerciseDefinitionSchema>;
 
-export const ExerciseDefinitionSchema = z.discriminatedUnion('kind', [JsExerciseDefinitionSchema, QuizExerciseDefinitionSchema]);
+export const ExerciseDefinitionSchema = z.discriminatedUnion('kind', [
+  JsExerciseDefinitionSchema,
+  QuizExerciseDefinitionSchema,
+]);
 export type ExerciseDefinition = z.infer<typeof ExerciseDefinitionSchema>;
 
-export const ReferencePageDefinitionSchema = z.object({ slug: IdSchema, title: Text, summary: Text, sourceDir: Text, file: Text });
+export const ReferencePageDefinitionSchema = z.object({
+  slug: IdSchema,
+  title: Text,
+  summary: Text,
+  sourceDir: Text,
+  file: Text,
+});
 export type ReferencePageDefinition = z.infer<typeof ReferencePageDefinitionSchema>;
 
 export const ContentSourceSchema = z.object({
@@ -172,13 +184,17 @@ export const ContentSourceSchema = z.object({
 });
 export type ContentSource = z.infer<typeof ContentSourceSchema>;
 
-export const GradingSourceSchema = z.object({ graders: z.array(CodeGraderSchema), questionKeys: z.array(QuestionKeySchema) });
+export const GradingSourceSchema = z.object({
+  graders: z.array(CodeGraderSchema),
+  questionKeys: z.array(QuestionKeySchema),
+});
 export type GradingSource = z.infer<typeof GradingSourceSchema>;
 ```
 
 - [ ] **Step 2: Fixture content** (exact files; other tasks' tests depend on them)
 
 `packages/curriculum/test/fixtures/content/index.ts`:
+
 ```ts
 import type { ContentSource } from '../../../src/schema.ts';
 
@@ -189,7 +205,12 @@ export const fixtureContent: ContentSource = {
   competencies: [
     { id: 'fx-comp-a', title: 'Competency A', description: 'Quiz skills.', phaseId: 'fx-phase' },
     { id: 'fx-comp-b', title: 'Competency B', description: 'Code skills.', phaseId: 'fx-phase' },
-    { id: 'fx-comp-c', title: 'Competency C', description: 'Later module skills.', phaseId: 'fx-phase' },
+    {
+      id: 'fx-comp-c',
+      title: 'Competency C',
+      description: 'Later module skills.',
+      phaseId: 'fx-phase',
+    },
   ],
   modules: [
     {
@@ -204,8 +225,26 @@ export const fixtureContent: ContentSource = {
       estimatedMinutes: 30,
       sourceDir: dir,
       lessons: [
-        { id: 'fx-lesson-a', order: 1, title: 'Lesson A', summary: 'Quiz lesson.', objectives: ['Answer questions'], estimatedMinutes: 10, competencyIds: ['fx-comp-a'], file: 'lessons/lesson-a.md' },
-        { id: 'fx-lesson-b', order: 2, title: 'Lesson B', summary: 'Code lesson.', objectives: ['Print Hello'], estimatedMinutes: 15, competencyIds: ['fx-comp-b'], file: 'lessons/lesson-b.md' },
+        {
+          id: 'fx-lesson-a',
+          order: 1,
+          title: 'Lesson A',
+          summary: 'Quiz lesson.',
+          objectives: ['Answer questions'],
+          estimatedMinutes: 10,
+          competencyIds: ['fx-comp-a'],
+          file: 'lessons/lesson-a.md',
+        },
+        {
+          id: 'fx-lesson-b',
+          order: 2,
+          title: 'Lesson B',
+          summary: 'Code lesson.',
+          objectives: ['Print Hello'],
+          estimatedMinutes: 15,
+          competencyIds: ['fx-comp-b'],
+          file: 'lessons/lesson-b.md',
+        },
       ],
       assessment: {
         id: 'fx-assessment-1',
@@ -227,7 +266,16 @@ export const fixtureContent: ContentSource = {
       estimatedMinutes: 10,
       sourceDir: dir,
       lessons: [
-        { id: 'fx-lesson-c', order: 1, title: 'Lesson C', summary: 'Reading only.', objectives: ['Read'], estimatedMinutes: 5, competencyIds: ['fx-comp-c'], file: 'lessons/lesson-c.md' },
+        {
+          id: 'fx-lesson-c',
+          order: 1,
+          title: 'Lesson C',
+          summary: 'Reading only.',
+          objectives: ['Read'],
+          estimatedMinutes: 5,
+          competencyIds: ['fx-comp-c'],
+          file: 'lessons/lesson-c.md',
+        },
       ],
       assessment: null,
     },
@@ -245,7 +293,11 @@ export const fixtureContent: ContentSource = {
       hints: ['Read each option carefully.'],
       questionIds: ['fx-q-single', 'fx-q-multi', 'fx-q-fill'],
       passPercent: 66,
-      referenceSolution: { explanation: 'See each answer explanation.', alternatives: 'None.', commonMistakes: 'Rushing.' },
+      referenceSolution: {
+        explanation: 'See each answer explanation.',
+        alternatives: 'None.',
+        commonMistakes: 'Rushing.',
+      },
     },
     {
       kind: 'js-code',
@@ -276,7 +328,12 @@ export const fixtureContent: ContentSource = {
       acceptanceCriteria: [{ id: 'prints-a-b', text: 'Prints A then B' }],
       hints: ['Use two console.log calls.', 'Print A first.'],
       starterCode: '',
-      referenceSolution: { code: 'console.log("A");\nconsole.log("B");\n', explanation: 'Two lines.', alternatives: 'None.', commonMistakes: 'Wrong order.' },
+      referenceSolution: {
+        code: 'console.log("A");\nconsole.log("B");\n',
+        explanation: 'Two lines.',
+        alternatives: 'None.',
+        commonMistakes: 'Wrong order.',
+      },
     },
   ],
   questions: [
@@ -286,8 +343,20 @@ export const fixtureContent: ContentSource = {
       kind: 'single',
       competencyIds: ['fx-comp-a'],
       variants: [
-        { prompt: 'Variant 0: pick B', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }] },
-        { prompt: 'Variant 1: pick A', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }] },
+        {
+          prompt: 'Variant 0: pick B',
+          options: [
+            { id: 'a', text: 'A' },
+            { id: 'b', text: 'B' },
+          ],
+        },
+        {
+          prompt: 'Variant 1: pick A',
+          options: [
+            { id: 'a', text: 'A' },
+            { id: 'b', text: 'B' },
+          ],
+        },
       ],
     },
     {
@@ -295,57 +364,155 @@ export const fixtureContent: ContentSource = {
       version: 1,
       kind: 'multi',
       competencyIds: ['fx-comp-a'],
-      variants: [{ prompt: 'Pick A and C', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }, { id: 'c', text: 'C' }] }],
+      variants: [
+        {
+          prompt: 'Pick A and C',
+          options: [
+            { id: 'a', text: 'A' },
+            { id: 'b', text: 'B' },
+            { id: 'c', text: 'C' },
+          ],
+        },
+      ],
     },
-    { id: 'fx-q-fill', version: 1, kind: 'fill-in', competencyIds: ['fx-comp-a'], variants: [{ prompt: 'Type pwd' }] },
+    {
+      id: 'fx-q-fill',
+      version: 1,
+      kind: 'fill-in',
+      competencyIds: ['fx-comp-a'],
+      variants: [{ prompt: 'Type pwd' }],
+    },
     {
       id: 'fx-q-assess-single',
       version: 1,
       kind: 'single',
       competencyIds: ['fx-comp-a'],
       variants: [
-        { prompt: 'Assess variant 0: pick yes', options: [{ id: 'yes', text: 'Yes' }, { id: 'no', text: 'No' }] },
-        { prompt: 'Assess variant 1: pick no', options: [{ id: 'yes', text: 'Yes' }, { id: 'no', text: 'No' }] },
+        {
+          prompt: 'Assess variant 0: pick yes',
+          options: [
+            { id: 'yes', text: 'Yes' },
+            { id: 'no', text: 'No' },
+          ],
+        },
+        {
+          prompt: 'Assess variant 1: pick no',
+          options: [
+            { id: 'yes', text: 'Yes' },
+            { id: 'no', text: 'No' },
+          ],
+        },
       ],
     },
-    { id: 'fx-q-assess-predict', version: 1, kind: 'predict-output', competencyIds: ['fx-comp-b'], variants: [{ prompt: 'What does this print?', code: 'console.log(1 + 1)' }] },
+    {
+      id: 'fx-q-assess-predict',
+      version: 1,
+      kind: 'predict-output',
+      competencyIds: ['fx-comp-b'],
+      variants: [{ prompt: 'What does this print?', code: 'console.log(1 + 1)' }],
+    },
   ],
-  referencePages: [{ slug: 'fx-reference', title: 'Fixture reference', summary: 'Reference used by tests.', sourceDir: dir, file: 'reference/fx-reference.md' }],
+  referencePages: [
+    {
+      slug: 'fx-reference',
+      title: 'Fixture reference',
+      summary: 'Reference used by tests.',
+      sourceDir: dir,
+      file: 'reference/fx-reference.md',
+    },
+  ],
 };
 ```
 
 `packages/curriculum/test/fixtures/content/grading.ts`:
+
 ```ts
 import type { GradingSource } from '../../../src/schema.ts';
 
 export const fixtureGrading: GradingSource = {
   graders: [
-    { exerciseId: 'fx-js-hello', cases: [{ id: 'hello', criterionId: 'prints-hello', kind: 'stdout', description: 'Prints Hello', expectedLines: ['Hello'], match: 'exact' }] },
-    { exerciseId: 'fx-js-assess', cases: [{ id: 'a-b', criterionId: 'prints-a-b', kind: 'stdout', description: 'Prints A then B', expectedLines: ['A', 'B'], match: 'exact' }] },
+    {
+      exerciseId: 'fx-js-hello',
+      cases: [
+        {
+          id: 'hello',
+          criterionId: 'prints-hello',
+          kind: 'stdout',
+          description: 'Prints Hello',
+          expectedLines: ['Hello'],
+          match: 'exact',
+        },
+      ],
+    },
+    {
+      exerciseId: 'fx-js-assess',
+      cases: [
+        {
+          id: 'a-b',
+          criterionId: 'prints-a-b',
+          kind: 'stdout',
+          description: 'Prints A then B',
+          expectedLines: ['A', 'B'],
+          match: 'exact',
+        },
+      ],
+    },
   ],
   questionKeys: [
     {
       questionId: 'fx-q-single',
       variants: [
-        { correct: ['b'], optionExplanations: { a: 'A is wrong here.', b: 'B is right.' }, explanation: 'Variant 0 wants B.' },
-        { correct: ['a'], optionExplanations: { a: 'A is right.', b: 'B is wrong here.' }, explanation: 'Variant 1 wants A.' },
+        {
+          correct: ['b'],
+          optionExplanations: { a: 'A is wrong here.', b: 'B is right.' },
+          explanation: 'Variant 0 wants B.',
+        },
+        {
+          correct: ['a'],
+          optionExplanations: { a: 'A is right.', b: 'B is wrong here.' },
+          explanation: 'Variant 1 wants A.',
+        },
       ],
     },
-    { questionId: 'fx-q-multi', variants: [{ correct: ['a', 'c'], optionExplanations: { a: 'A yes.', b: 'B no.', c: 'C yes.' }, explanation: 'A and C.' }] },
-    { questionId: 'fx-q-fill', variants: [{ correct: ['pwd'], explanation: 'pwd prints the working directory.' }] },
+    {
+      questionId: 'fx-q-multi',
+      variants: [
+        {
+          correct: ['a', 'c'],
+          optionExplanations: { a: 'A yes.', b: 'B no.', c: 'C yes.' },
+          explanation: 'A and C.',
+        },
+      ],
+    },
+    {
+      questionId: 'fx-q-fill',
+      variants: [{ correct: ['pwd'], explanation: 'pwd prints the working directory.' }],
+    },
     {
       questionId: 'fx-q-assess-single',
       variants: [
-        { correct: ['yes'], optionExplanations: { yes: 'Correct for variant 0.', no: 'Not for variant 0.' }, explanation: 'Variant 0: yes.' },
-        { correct: ['no'], optionExplanations: { yes: 'Not for variant 1.', no: 'Correct for variant 1.' }, explanation: 'Variant 1: no.' },
+        {
+          correct: ['yes'],
+          optionExplanations: { yes: 'Correct for variant 0.', no: 'Not for variant 0.' },
+          explanation: 'Variant 0: yes.',
+        },
+        {
+          correct: ['no'],
+          optionExplanations: { yes: 'Not for variant 1.', no: 'Correct for variant 1.' },
+          explanation: 'Variant 1: no.',
+        },
       ],
     },
-    { questionId: 'fx-q-assess-predict', variants: [{ correct: ['2'], explanation: '1 + 1 is 2.' }] },
+    {
+      questionId: 'fx-q-assess-predict',
+      variants: [{ correct: ['2'], explanation: '1 + 1 is 2.' }],
+    },
   ],
 };
 ```
 
 `lessons/lesson-a.md`:
+
 ````md
 ## Learn: Questions
 
@@ -359,6 +526,7 @@ fx-quiz-a
 ````
 
 `lessons/lesson-b.md`:
+
 ````md
 ## Learn: Printing
 
@@ -367,7 +535,7 @@ fx-quiz-a
 ## Observe: An example
 
 ```js runnable
-console.log("Example");
+console.log('Example');
 ```
 
 ## Guided practice: Print Hello
@@ -388,6 +556,7 @@ Remember the quotes.
 ````
 
 `lessons/lesson-c.md`:
+
 ````md
 ## Learn: Reading
 
@@ -399,6 +568,7 @@ folder-tree
 ````
 
 `reference/fx-reference.md`:
+
 ```md
 ## Fixture
 
@@ -408,19 +578,25 @@ Reference text.
 - [ ] **Step 3: Write failing Markdown parser tests**
 
 `packages/curriculum/vitest.config.ts`:
+
 ```ts
 import { defineConfig } from 'vitest/config';
-export default defineConfig({ test: { name: 'curriculum', include: ['test/**/*.test.ts'], testTimeout: 30_000 } });
+export default defineConfig({
+  test: { name: 'curriculum', include: ['test/**/*.test.ts'], testTimeout: 30_000 },
+});
 ```
 
 `packages/curriculum/test/markdown.test.ts`:
+
 ````ts
 import { describe, expect, it } from 'vitest';
 import { parseLessonMarkdown } from '../src/index.ts';
 
 describe('parseLessonMarkdown', () => {
   it('splits steps by "## Kind: Title" headings', () => {
-    const { steps, errors } = parseLessonMarkdown('## Learn: One\n\nText one.\n\n## Guided practice: Two\n\nText two.\n');
+    const { steps, errors } = parseLessonMarkdown(
+      '## Learn: One\n\nText one.\n\n## Guided practice: Two\n\nText two.\n',
+    );
     expect(errors).toEqual([]);
     expect(steps.map((s) => [s.kind, s.title])).toEqual([
       ['learn', 'One'],
@@ -430,8 +606,17 @@ describe('parseLessonMarkdown', () => {
   });
 
   it('accepts every kind label case-insensitively', () => {
-    const md = ['Learn', 'observe', 'Guided Practice', 'Challenge', 'Review', 'Apply'].map((k) => `## ${k}: T\n\nx\n`).join('\n');
-    expect(parseLessonMarkdown(md).steps.map((s) => s.kind)).toEqual(['learn', 'observe', 'guided', 'challenge', 'review', 'apply']);
+    const md = ['Learn', 'observe', 'Guided Practice', 'Challenge', 'Review', 'Apply']
+      .map((k) => `## ${k}: T\n\nx\n`)
+      .join('\n');
+    expect(parseLessonMarkdown(md).steps.map((s) => s.kind)).toEqual([
+      'learn',
+      'observe',
+      'guided',
+      'challenge',
+      'review',
+      'apply',
+    ]);
   });
 
   it('turns academy fences into blocks and keeps ordinary fences as markdown', () => {
@@ -481,19 +666,45 @@ describe('parseLessonMarkdown', () => {
   });
 
   it('normalizes Windows line endings', () => {
-    expect(parseLessonMarkdown('## Learn: A\r\n\r\nText\r\n').steps[0]?.blocks).toEqual([{ type: 'markdown', markdown: 'Text' }]);
+    expect(parseLessonMarkdown('## Learn: A\r\n\r\nText\r\n').steps[0]?.blocks).toEqual([
+      { type: 'markdown', markdown: 'Text' },
+    ]);
   });
 
   it.each([
-    ['text before the first step', 'Hello\n## Learn: A\n\nx', /Line 1: content must start with a "## Learn: \.\.\." step heading/],
-    ['an unknown step label', '## Lecture: A\n\nx', /Line 1: step heading "## Lecture: A" must start with one of/],
+    [
+      'text before the first step',
+      'Hello\n## Learn: A\n\nx',
+      /Line 1: content must start with a "## Learn: \.\.\." step heading/,
+    ],
+    [
+      'an unknown step label',
+      '## Lecture: A\n\nx',
+      /Line 1: step heading "## Lecture: A" must start with one of/,
+    ],
     ['a level-1 heading', '## Learn: A\n\n# Big\n', /Line 3: do not use "# " headings/],
     ['an unclosed fence', '## Learn: A\n\n```js\nx', /Line 3: this code fence is never closed/],
     ['an empty step', '## Learn: A\n\n## Review: B\n\nx', /Step "A" is empty/],
-    ['an unknown diagram', '## Learn: A\n\n```diagram\nnope\n```', /Line 3: unknown diagram "nope"\. Known: folder-tree/],
-    ['an unknown widget', '## Learn: A\n\n```widget\nnope\n```', /Line 3: unknown widget "nope"\. Known: terminal-sim/],
-    ['an unknown callout tone', '## Learn: A\n\n```callout loud\nx\n```', /Line 3: callout tone must be tip, warning or note/],
-    ['an empty exercise fence', '## Learn: A\n\n```exercise\n\n```', /Line 3: exercise block needs an exercise id/],
+    [
+      'an unknown diagram',
+      '## Learn: A\n\n```diagram\nnope\n```',
+      /Line 3: unknown diagram "nope"\. Known: folder-tree/,
+    ],
+    [
+      'an unknown widget',
+      '## Learn: A\n\n```widget\nnope\n```',
+      /Line 3: unknown widget "nope"\. Known: terminal-sim/,
+    ],
+    [
+      'an unknown callout tone',
+      '## Learn: A\n\n```callout loud\nx\n```',
+      /Line 3: callout tone must be tip, warning or note/,
+    ],
+    [
+      'an empty exercise fence',
+      '## Learn: A\n\n```exercise\n\n```',
+      /Line 3: exercise block needs an exercise id/,
+    ],
   ])('reports %s', (_label, md, pattern) => {
     expect(parseLessonMarkdown(md).errors.join('\n')).toMatch(pattern);
   });
@@ -508,8 +719,15 @@ Expected: FAIL (module not found).
 - [ ] **Step 5: Implement the parser**
 
 `packages/curriculum/src/markdown.ts`:
-```ts
-import { DIAGRAM_NAMES, WIDGET_NAMES, type Block, type LessonStep, type StepKind } from '@academy/shared';
+
+````ts
+import {
+  DIAGRAM_NAMES,
+  WIDGET_NAMES,
+  type Block,
+  type LessonStep,
+  type StepKind,
+} from '@academy/shared';
 
 const KIND_LABELS: Record<string, StepKind> = {
   learn: 'learn',
@@ -555,14 +773,20 @@ export function parseLessonMarkdown(source: string): { steps: LessonStep[]; erro
         errors.push(`Line ${line}: unknown diagram "${name}". Known: ${DIAGRAM_NAMES.join(', ')}.`);
         return undefined;
       }
-      return { type: 'diagram', name: name as Block & { type: 'diagram' } extends { name: infer N } ? N : never };
+      return {
+        type: 'diagram',
+        name: name as Block & { type: 'diagram' } extends { name: infer N } ? N : never,
+      };
     }
     if (word === 'widget') {
       if (!(WIDGET_NAMES as readonly string[]).includes(name)) {
         errors.push(`Line ${line}: unknown widget "${name}". Known: ${WIDGET_NAMES.join(', ')}.`);
         return undefined;
       }
-      return { type: 'widget', name: name as Block & { type: 'widget' } extends { name: infer N } ? N : never };
+      return {
+        type: 'widget',
+        name: name as Block & { type: 'widget' } extends { name: infer N } ? N : never,
+      };
     }
     if (word === 'exercise') {
       if (!name) {
@@ -576,7 +800,10 @@ export function parseLessonMarkdown(source: string): { steps: LessonStep[]; erro
 
   const isAcademyInfo = (info: string) => {
     const [word, arg] = info.split(/\s+/);
-    return (word === 'js' && (arg === 'runnable' || arg === 'example')) || ['callout', 'diagram', 'widget', 'exercise'].includes(word ?? '');
+    return (
+      (word === 'js' && (arg === 'runnable' || arg === 'example')) ||
+      ['callout', 'diagram', 'widget', 'exercise'].includes(word ?? '')
+    );
   };
 
   lines.forEach((line, index) => {
@@ -602,7 +829,8 @@ export function parseLessonMarkdown(source: string): { steps: LessonStep[]; erro
       const info = (fenceOpen[1] ?? '').trim();
       const academy = isAcademyInfo(info);
       fence = { info, startLine: lineNo, body: [], academy };
-      if (!current) errors.push(`Line ${lineNo}: content must start with a "## Learn: ..." step heading.`);
+      if (!current)
+        errors.push(`Line ${lineNo}: content must start with a "## Learn: ..." step heading.`);
       if (academy) flushMarkdown();
       else current?.markdown.push(line);
       return;
@@ -616,7 +844,9 @@ export function parseLessonMarkdown(source: string): { steps: LessonStep[]; erro
       const title = colon === -1 ? '' : text.slice(colon + 1).trim();
       const kind = KIND_LABELS[label];
       if (!kind || !title) {
-        errors.push(`Line ${lineNo}: step heading "## ${text}" must start with one of: ${LABEL_LIST}, followed by a colon and a title.`);
+        errors.push(
+          `Line ${lineNo}: step heading "## ${text}" must start with one of: ${LABEL_LIST}, followed by a colon and a title.`,
+        );
         current = undefined;
         return;
       }
@@ -625,11 +855,14 @@ export function parseLessonMarkdown(source: string): { steps: LessonStep[]; erro
       return;
     }
     if (/^# /.test(line)) {
-      errors.push(`Line ${lineNo}: do not use "# " headings; the lesson title comes from module.ts. Use "### " inside a step.`);
+      errors.push(
+        `Line ${lineNo}: do not use "# " headings; the lesson title comes from module.ts. Use "### " inside a step.`,
+      );
       return;
     }
     if (!current) {
-      if (line.trim()) errors.push(`Line ${lineNo}: content must start with a "## Learn: ..." step heading.`);
+      if (line.trim())
+        errors.push(`Line ${lineNo}: content must start with a "## Learn: ..." step heading.`);
       return;
     }
     current.markdown.push(line);
@@ -637,11 +870,13 @@ export function parseLessonMarkdown(source: string): { steps: LessonStep[]; erro
 
   if (fence) errors.push(`Line ${fence.startLine}: this code fence is never closed.`);
   flushMarkdown();
-  for (const step of steps) if (step.blocks.length === 0) errors.push(`Step "${step.title}" is empty.`);
+  for (const step of steps)
+    if (step.blocks.length === 0) errors.push(`Step "${step.title}" is empty.`);
 
   return { steps: steps.map(({ kind, title, blocks }) => ({ kind, title, blocks })), errors };
 }
-```
+````
+
 (The conditional-type casts narrow to the `DiagramName`/`WidgetName` literal unions; simpler
 equivalent: `import type { DiagramName, WidgetName } from '@academy/shared'` and cast `name as DiagramName`.
 Prefer the simpler form.)
@@ -654,6 +889,7 @@ Expected: PASS.
 - [ ] **Step 7: Write failing assemble/validate/load tests**
 
 `packages/curriculum/test/validate.test.ts`:
+
 ```ts
 import { describe, expect, it } from 'vitest';
 import { assembleContent, validateCurriculum, type AssembledContent } from '../src/index.ts';
@@ -677,36 +913,234 @@ describe('validateCurriculum', () => {
   });
 
   it.each<[string, (c: AssembledContent) => void, RegExp]>([
-    ['duplicate lesson ids', (c) => { c.lessons[1]!.id = 'fx-lesson-a'; }, /Duplicate lesson id "fx-lesson-a"/],
-    ['duplicate exercise ids', (c) => { c.exercises[1]!.id = 'fx-quiz-a'; }, /Duplicate exercise id "fx-quiz-a"/],
-    ['unknown phase', (c) => { c.modules[0]!.phaseId = 'nope'; }, /Module "fx-module-1" refers to unknown phase "nope"/],
-    ['unknown competency on a lesson', (c) => { c.lessons[0]!.competencyIds = ['nope']; }, /Lesson "fx-lesson-a" refers to unknown competency "nope"/],
-    ['unknown prerequisite', (c) => { c.modules[1]!.prerequisiteModuleIds = ['nope']; }, /Module "fx-module-2" lists unknown prerequisite module "nope"/],
-    ['a prerequisite cycle', (c) => { c.modules[0]!.prerequisiteModuleIds = ['fx-module-2']; }, /Module prerequisites form a cycle: fx-module-1 -> fx-module-2 -> fx-module-1/],
-    ['an embedded unknown exercise', (c) => { c.lessons[0]!.steps[1]!.blocks = [{ type: 'exercise', exerciseId: 'nope' }]; }, /Lesson "fx-lesson-a" step 2 embeds unknown exercise "nope"/],
-    ['an unused exercise', (c) => { c.lessons[0]!.steps[1]!.blocks = [{ type: 'markdown', markdown: 'x' }]; }, /Exercise "fx-quiz-a" is not used by any lesson or assessment/],
-    ['too few hints on code', (c) => { c.exercises[1]!.hints = ['one']; }, /Exercise "fx-js-hello" needs at least 2 hints \(it has 1\)/],
-    ['a missing grader', (c) => { c.graders = c.graders.filter((g) => g.exerciseId !== 'fx-js-hello'); }, /Exercise "fx-js-hello" has no grader/],
-    ['a grader for an unknown exercise', (c) => { c.graders[0]!.exerciseId = 'nope'; }, /Grader refers to unknown exercise "nope"/],
-    ['a grader on a quiz', (c) => { c.graders.push({ exerciseId: 'fx-quiz-a', cases: [{ id: 'x', criterionId: 'score', kind: 'stdout', description: 'x', expectedLines: [], match: 'exact' }] }); }, /Grader for "fx-quiz-a" is not allowed: only js-code exercises have graders/],
-    ['a case for an unknown criterion', (c) => { c.graders[0]!.cases[0]!.criterionId = 'nope'; }, /Grader for "fx-js-hello" case "hello" refers to unknown criterion "nope"/],
-    ['an unchecked criterion', (c) => { (c.exercises[1] as { acceptanceCriteria: { id: string; text: string }[] }).acceptanceCriteria.push({ id: 'extra', text: 'Extra' }); }, /Acceptance criterion "extra" of exercise "fx-js-hello" is not checked by any grader case/],
-    ['an unknown quiz question', (c) => { (c.exercises[0] as { questionIds: string[] }).questionIds.push('nope'); }, /Quiz "fx-quiz-a" refers to unknown question "nope"/],
-    ['a question without a key', (c) => { c.questionKeys = c.questionKeys.filter((k) => k.questionId !== 'fx-q-fill'); }, /Question "fx-q-fill" has no answer key/],
-    ['a key variant-count mismatch', (c) => { c.questionKeys[0]!.variants.pop(); }, /Answer key for "fx-q-single" has 1 variants but the question has 2/],
-    ['too few options', (c) => { c.questions[0]!.variants[0]!.options = [{ id: 'b', text: 'B' }]; }, /Question "fx-q-single" variant 0 needs at least 2 options/],
-    ['an unknown correct option', (c) => { c.questionKeys[0]!.variants[0]!.correct = ['z']; }, /Answer key for "fx-q-single" variant 0 marks unknown option "z" as correct/],
-    ['two correct options on single choice', (c) => { c.questionKeys[0]!.variants[0]!.correct = ['a', 'b']; }, /Single-choice question "fx-q-single" variant 0 must have exactly one correct option \(has 2\)/],
-    ['a missing option explanation', (c) => { delete c.questionKeys[0]!.variants[0]!.optionExplanations!['a']; }, /Answer key for "fx-q-single" variant 0 is missing an explanation for option "a"/],
-    ['options on fill-in', (c) => { c.questions[2]!.variants[0]!.options = [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }]; }, /Question "fx-q-fill" \(fill-in\) must not have options/],
-    ['predict-output without code', (c) => { delete c.questions[4]!.variants[0]!.code; }, /Predict-output question "fx-q-assess-predict" variant 0 needs a code snippet/],
-    ['a quiz in an assessment', (c) => { c.modules[0]!.assessment!.exerciseIds.push('fx-quiz-a'); }, /Assessment "fx-assessment-1" can only include js-code exercises; "fx-quiz-a" is a quiz/],
-    ['an empty assessment', (c) => { c.modules[0]!.assessment!.questionIds = []; c.modules[0]!.assessment!.exerciseIds = []; }, /Assessment "fx-assessment-1" has no questions or exercises/],
-    ['a code lesson without review', (c) => { c.lessons[1]!.steps = c.lessons[1]!.steps.filter((s) => s.kind !== 'review'); }, /Lesson "fx-lesson-b" has code exercises, so it needs guided, challenge and review steps \(missing: review\)/],
-    ['a lesson without learn', (c) => { c.lessons[2]!.steps[0]!.kind = 'apply'; }, /Lesson "fx-lesson-c" needs at least one Learn step/],
-    ['an unused question', (c) => { (c.exercises[0] as { questionIds: string[] }).questionIds = ['fx-q-single', 'fx-q-multi']; }, /Question "fx-q-fill" is not used by any quiz or assessment/],
-    ['duplicate lesson order', (c) => { c.modules[0]!.lessons[1]!.order = 1; }, /Module "fx-module-1" has two lessons with order 1/],
-    ['duplicate option ids', (c) => { c.questions[1]!.variants[0]!.options![1]!.id = 'a'; }, /Question "fx-q-multi" variant 0 has duplicate option id "a"/],
+    [
+      'duplicate lesson ids',
+      (c) => {
+        c.lessons[1]!.id = 'fx-lesson-a';
+      },
+      /Duplicate lesson id "fx-lesson-a"/,
+    ],
+    [
+      'duplicate exercise ids',
+      (c) => {
+        c.exercises[1]!.id = 'fx-quiz-a';
+      },
+      /Duplicate exercise id "fx-quiz-a"/,
+    ],
+    [
+      'unknown phase',
+      (c) => {
+        c.modules[0]!.phaseId = 'nope';
+      },
+      /Module "fx-module-1" refers to unknown phase "nope"/,
+    ],
+    [
+      'unknown competency on a lesson',
+      (c) => {
+        c.lessons[0]!.competencyIds = ['nope'];
+      },
+      /Lesson "fx-lesson-a" refers to unknown competency "nope"/,
+    ],
+    [
+      'unknown prerequisite',
+      (c) => {
+        c.modules[1]!.prerequisiteModuleIds = ['nope'];
+      },
+      /Module "fx-module-2" lists unknown prerequisite module "nope"/,
+    ],
+    [
+      'a prerequisite cycle',
+      (c) => {
+        c.modules[0]!.prerequisiteModuleIds = ['fx-module-2'];
+      },
+      /Module prerequisites form a cycle: fx-module-1 -> fx-module-2 -> fx-module-1/,
+    ],
+    [
+      'an embedded unknown exercise',
+      (c) => {
+        c.lessons[0]!.steps[1]!.blocks = [{ type: 'exercise', exerciseId: 'nope' }];
+      },
+      /Lesson "fx-lesson-a" step 2 embeds unknown exercise "nope"/,
+    ],
+    [
+      'an unused exercise',
+      (c) => {
+        c.lessons[0]!.steps[1]!.blocks = [{ type: 'markdown', markdown: 'x' }];
+      },
+      /Exercise "fx-quiz-a" is not used by any lesson or assessment/,
+    ],
+    [
+      'too few hints on code',
+      (c) => {
+        c.exercises[1]!.hints = ['one'];
+      },
+      /Exercise "fx-js-hello" needs at least 2 hints \(it has 1\)/,
+    ],
+    [
+      'a missing grader',
+      (c) => {
+        c.graders = c.graders.filter((g) => g.exerciseId !== 'fx-js-hello');
+      },
+      /Exercise "fx-js-hello" has no grader/,
+    ],
+    [
+      'a grader for an unknown exercise',
+      (c) => {
+        c.graders[0]!.exerciseId = 'nope';
+      },
+      /Grader refers to unknown exercise "nope"/,
+    ],
+    [
+      'a grader on a quiz',
+      (c) => {
+        c.graders.push({
+          exerciseId: 'fx-quiz-a',
+          cases: [
+            {
+              id: 'x',
+              criterionId: 'score',
+              kind: 'stdout',
+              description: 'x',
+              expectedLines: [],
+              match: 'exact',
+            },
+          ],
+        });
+      },
+      /Grader for "fx-quiz-a" is not allowed: only js-code exercises have graders/,
+    ],
+    [
+      'a case for an unknown criterion',
+      (c) => {
+        c.graders[0]!.cases[0]!.criterionId = 'nope';
+      },
+      /Grader for "fx-js-hello" case "hello" refers to unknown criterion "nope"/,
+    ],
+    [
+      'an unchecked criterion',
+      (c) => {
+        (
+          c.exercises[1] as { acceptanceCriteria: { id: string; text: string }[] }
+        ).acceptanceCriteria.push({ id: 'extra', text: 'Extra' });
+      },
+      /Acceptance criterion "extra" of exercise "fx-js-hello" is not checked by any grader case/,
+    ],
+    [
+      'an unknown quiz question',
+      (c) => {
+        (c.exercises[0] as { questionIds: string[] }).questionIds.push('nope');
+      },
+      /Quiz "fx-quiz-a" refers to unknown question "nope"/,
+    ],
+    [
+      'a question without a key',
+      (c) => {
+        c.questionKeys = c.questionKeys.filter((k) => k.questionId !== 'fx-q-fill');
+      },
+      /Question "fx-q-fill" has no answer key/,
+    ],
+    [
+      'a key variant-count mismatch',
+      (c) => {
+        c.questionKeys[0]!.variants.pop();
+      },
+      /Answer key for "fx-q-single" has 1 variants but the question has 2/,
+    ],
+    [
+      'too few options',
+      (c) => {
+        c.questions[0]!.variants[0]!.options = [{ id: 'b', text: 'B' }];
+      },
+      /Question "fx-q-single" variant 0 needs at least 2 options/,
+    ],
+    [
+      'an unknown correct option',
+      (c) => {
+        c.questionKeys[0]!.variants[0]!.correct = ['z'];
+      },
+      /Answer key for "fx-q-single" variant 0 marks unknown option "z" as correct/,
+    ],
+    [
+      'two correct options on single choice',
+      (c) => {
+        c.questionKeys[0]!.variants[0]!.correct = ['a', 'b'];
+      },
+      /Single-choice question "fx-q-single" variant 0 must have exactly one correct option \(has 2\)/,
+    ],
+    [
+      'a missing option explanation',
+      (c) => {
+        delete c.questionKeys[0]!.variants[0]!.optionExplanations!['a'];
+      },
+      /Answer key for "fx-q-single" variant 0 is missing an explanation for option "a"/,
+    ],
+    [
+      'options on fill-in',
+      (c) => {
+        c.questions[2]!.variants[0]!.options = [
+          { id: 'a', text: 'A' },
+          { id: 'b', text: 'B' },
+        ];
+      },
+      /Question "fx-q-fill" \(fill-in\) must not have options/,
+    ],
+    [
+      'predict-output without code',
+      (c) => {
+        delete c.questions[4]!.variants[0]!.code;
+      },
+      /Predict-output question "fx-q-assess-predict" variant 0 needs a code snippet/,
+    ],
+    [
+      'a quiz in an assessment',
+      (c) => {
+        c.modules[0]!.assessment!.exerciseIds.push('fx-quiz-a');
+      },
+      /Assessment "fx-assessment-1" can only include js-code exercises; "fx-quiz-a" is a quiz/,
+    ],
+    [
+      'an empty assessment',
+      (c) => {
+        c.modules[0]!.assessment!.questionIds = [];
+        c.modules[0]!.assessment!.exerciseIds = [];
+      },
+      /Assessment "fx-assessment-1" has no questions or exercises/,
+    ],
+    [
+      'a code lesson without review',
+      (c) => {
+        c.lessons[1]!.steps = c.lessons[1]!.steps.filter((s) => s.kind !== 'review');
+      },
+      /Lesson "fx-lesson-b" has code exercises, so it needs guided, challenge and review steps \(missing: review\)/,
+    ],
+    [
+      'a lesson without learn',
+      (c) => {
+        c.lessons[2]!.steps[0]!.kind = 'apply';
+      },
+      /Lesson "fx-lesson-c" needs at least one Learn step/,
+    ],
+    [
+      'an unused question',
+      (c) => {
+        (c.exercises[0] as { questionIds: string[] }).questionIds = ['fx-q-single', 'fx-q-multi'];
+      },
+      /Question "fx-q-fill" is not used by any quiz or assessment/,
+    ],
+    [
+      'duplicate lesson order',
+      (c) => {
+        c.modules[0]!.lessons[1]!.order = 1;
+      },
+      /Module "fx-module-1" has two lessons with order 1/,
+    ],
+    [
+      'duplicate option ids',
+      (c) => {
+        c.questions[1]!.variants[0]!.options![1]!.id = 'a';
+      },
+      /Question "fx-q-multi" variant 0 has duplicate option id "a"/,
+    ],
   ])('reports %s', (_name, mutate, pattern) => {
     expect(errorsAfter(mutate)).toMatch(pattern);
   });
@@ -718,9 +1152,16 @@ and `steps`), and `modules[].lessons` is still the `LessonDefinition[]`. Rules a
 use `modules[].lessons`; rules about steps use `lessons`.
 
 `packages/curriculum/test/load.test.ts`:
+
 ```ts
 import { describe, expect, it } from 'vitest';
-import { CurriculumError, loadCurriculum, pickVariant, resolveQuestion, toPublicExercise } from '../src/index.ts';
+import {
+  CurriculumError,
+  loadCurriculum,
+  pickVariant,
+  resolveQuestion,
+  toPublicExercise,
+} from '../src/index.ts';
 import { loadFixtureCurriculum } from '../src/testing.ts';
 import { fixtureContent } from './fixtures/content/index.ts';
 import { fixtureGrading } from './fixtures/content/grading.ts';
@@ -738,7 +1179,13 @@ describe('loadCurriculum', () => {
   it('parses lesson steps from Markdown and sets moduleId', () => {
     const b = c.lessonById.get('fx-lesson-b')!;
     expect(b.moduleId).toBe('fx-module-1');
-    expect(b.steps.map((s) => s.kind)).toEqual(['learn', 'observe', 'guided', 'challenge', 'review']);
+    expect(b.steps.map((s) => s.kind)).toEqual([
+      'learn',
+      'observe',
+      'guided',
+      'challenge',
+      'review',
+    ]);
   });
 
   it('indexes graders, keys, assessments, references and exercise lessons', () => {
@@ -780,18 +1227,34 @@ describe('public projections', () => {
   const c = loadFixtureCurriculum();
   it('strips hints and solutions from exercises', () => {
     const pub = toPublicExercise(c.exerciseById.get('fx-js-hello')!);
-    expect(pub).toMatchObject({ kind: 'js-code', hintCount: 2, starterCode: '// Print Hello below\n' });
+    expect(pub).toMatchObject({
+      kind: 'js-code',
+      hintCount: 2,
+      starterCode: '// Print Hello below\n',
+    });
     expect(pub).not.toHaveProperty('hints');
     expect(pub).not.toHaveProperty('referenceSolution');
   });
   it('resolves one question variant without answers', () => {
     const q = resolveQuestion(c.questionById.get('fx-q-single')!, 1);
-    expect(q).toEqual({ id: 'fx-q-single', kind: 'single', variantIndex: 1, prompt: 'Variant 1: pick A', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], competencyIds: ['fx-comp-a'] });
+    expect(q).toEqual({
+      id: 'fx-q-single',
+      kind: 'single',
+      variantIndex: 1,
+      prompt: 'Variant 1: pick A',
+      options: [
+        { id: 'a', text: 'A' },
+        { id: 'b', text: 'B' },
+      ],
+      competencyIds: ['fx-comp-a'],
+    });
     expect(() => resolveQuestion(c.questionById.get('fx-q-single')!, 2)).toThrow();
   });
   it('picks variants deterministically within range', () => {
     expect(pickVariant(42, 'q', 3)).toBe(pickVariant(42, 'q', 3));
-    const seen = new Set(Array.from({ length: 50 }, (_, seed) => pickVariant(seed, 'fx-q-single', 2)));
+    const seen = new Set(
+      Array.from({ length: 50 }, (_, seed) => pickVariant(seed, 'fx-q-single', 2)),
+    );
     expect(seen).toEqual(new Set([0, 1]));
     expect(pickVariant(7, 'q', 1)).toBe(0);
   });
@@ -799,6 +1262,7 @@ describe('public projections', () => {
 ```
 
 `packages/curriculum/test/verify.test.ts`:
+
 ```ts
 import { describe, expect, it } from 'vitest';
 import { createSandbox } from '@academy/sandbox';
@@ -817,7 +1281,9 @@ describe('verifyCurriculum (real sandbox)', () => {
     const ex = c.exerciseById.get('fx-js-hello')!;
     if (ex.kind !== 'js-code') throw new Error('fixture changed');
     ex.referenceSolution.code = 'console.log("Helo")';
-    expect((await verifyCurriculum(c, runner)).join('\n')).toMatch(/Reference solution for "fx-js-hello" does not pass its grader/);
+    expect((await verifyCurriculum(c, runner)).join('\n')).toMatch(
+      /Reference solution for "fx-js-hello" does not pass its grader/,
+    );
   });
 
   it('flags starter code that already passes', async () => {
@@ -825,18 +1291,23 @@ describe('verifyCurriculum (real sandbox)', () => {
     const ex = c.exerciseById.get('fx-js-hello')!;
     if (ex.kind !== 'js-code') throw new Error('fixture changed');
     ex.starterCode = 'console.log("Hello")';
-    expect((await verifyCurriculum(c, runner)).join('\n')).toMatch(/Starter code for "fx-js-hello" already passes its grader/);
+    expect((await verifyCurriculum(c, runner)).join('\n')).toMatch(
+      /Starter code for "fx-js-hello" already passes its grader/,
+    );
   });
 
   it('flags an answer key the grader rejects', async () => {
     const c = loadFixtureCurriculum();
     c.keyByQuestionId.get('fx-q-assess-predict')!.variants[0]!.correct = [' '];
-    expect((await verifyCurriculum(c, runner)).join('\n')).toMatch(/Answer key for question "fx-q-assess-predict" variant 0 is not accepted by the grader/);
+    expect((await verifyCurriculum(c, runner)).join('\n')).toMatch(
+      /Answer key for question "fx-q-assess-predict" variant 0 is not accepted by the grader/,
+    );
   });
 });
 ```
 
 `packages/curriculum/test/default-content.test.ts`:
+
 ```ts
 import { describe, expect, it } from 'vitest';
 import { createSandbox } from '@academy/sandbox';
@@ -858,13 +1329,27 @@ Expected: FAIL (missing exports).
 - [ ] **Step 9: Implement assemble, validate, load, public, verify, default, testing**
 
 `packages/curriculum/src/assemble.ts`:
+
 ```ts
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CodeGrader, Competency, Lesson, Phase, QuestionDefinition, QuestionKey, ReferencePage } from '@academy/shared';
+import type {
+  CodeGrader,
+  Competency,
+  Lesson,
+  Phase,
+  QuestionDefinition,
+  QuestionKey,
+  ReferencePage,
+} from '@academy/shared';
 import type { z } from 'zod';
 import { parseLessonMarkdown } from './markdown.ts';
-import { ContentSourceSchema, GradingSourceSchema, type ExerciseDefinition, type ModuleDefinition } from './schema.ts';
+import {
+  ContentSourceSchema,
+  GradingSourceSchema,
+  type ExerciseDefinition,
+  type ModuleDefinition,
+} from './schema.ts';
 
 export interface AssembledContent {
   phases: Phase[];
@@ -939,6 +1424,7 @@ export function assembleContent(
 ```
 
 `packages/curriculum/src/validate.ts`:
+
 ```ts
 import type { AssembledContent } from './assemble.ts';
 
@@ -952,18 +1438,60 @@ function duplicates(kind: string, ids: string[], errors: string[]) {
 
 export function validateCurriculum(c: AssembledContent): string[] {
   const errors: string[] = [];
-  const assessments = c.modules.flatMap((m) => (m.assessment ? [{ ...m.assessment, moduleId: m.id }] : []));
+  const assessments = c.modules.flatMap((m) =>
+    m.assessment ? [{ ...m.assessment, moduleId: m.id }] : [],
+  );
 
-  duplicates('phase', c.phases.map((p) => p.id), errors);
-  duplicates('competency', c.competencies.map((x) => x.id), errors);
-  duplicates('module', c.modules.map((m) => m.id), errors);
-  duplicates('lesson', c.lessons.map((l) => l.id), errors);
-  duplicates('exercise', c.exercises.map((e) => e.id), errors);
-  duplicates('question', c.questions.map((q) => q.id), errors);
-  duplicates('assessment', assessments.map((a) => a.id), errors);
-  duplicates('reference page', c.referencePages.map((r) => r.slug), errors);
-  duplicates('grader', c.graders.map((g) => g.exerciseId), errors);
-  duplicates('answer key', c.questionKeys.map((k) => k.questionId), errors);
+  duplicates(
+    'phase',
+    c.phases.map((p) => p.id),
+    errors,
+  );
+  duplicates(
+    'competency',
+    c.competencies.map((x) => x.id),
+    errors,
+  );
+  duplicates(
+    'module',
+    c.modules.map((m) => m.id),
+    errors,
+  );
+  duplicates(
+    'lesson',
+    c.lessons.map((l) => l.id),
+    errors,
+  );
+  duplicates(
+    'exercise',
+    c.exercises.map((e) => e.id),
+    errors,
+  );
+  duplicates(
+    'question',
+    c.questions.map((q) => q.id),
+    errors,
+  );
+  duplicates(
+    'assessment',
+    assessments.map((a) => a.id),
+    errors,
+  );
+  duplicates(
+    'reference page',
+    c.referencePages.map((r) => r.slug),
+    errors,
+  );
+  duplicates(
+    'grader',
+    c.graders.map((g) => g.exerciseId),
+    errors,
+  );
+  duplicates(
+    'answer key',
+    c.questionKeys.map((k) => k.questionId),
+    errors,
+  );
 
   const phases = new Set(c.phases.map((p) => p.id));
   const competencies = new Set(c.competencies.map((x) => x.id));
@@ -974,18 +1502,25 @@ export function validateCurriculum(c: AssembledContent): string[] {
   const graders = new Map(c.graders.map((g) => [g.exerciseId, g]));
 
   const checkCompetencies = (owner: string, ids: string[]) => {
-    for (const id of ids) if (!competencies.has(id)) errors.push(`${owner} refers to unknown competency "${id}".`);
+    for (const id of ids)
+      if (!competencies.has(id)) errors.push(`${owner} refers to unknown competency "${id}".`);
   };
 
-  for (const comp of c.competencies) if (!phases.has(comp.phaseId)) errors.push(`Competency "${comp.id}" refers to unknown phase "${comp.phaseId}".`);
+  for (const comp of c.competencies)
+    if (!phases.has(comp.phaseId))
+      errors.push(`Competency "${comp.id}" refers to unknown phase "${comp.phaseId}".`);
 
   for (const m of c.modules) {
-    if (!phases.has(m.phaseId)) errors.push(`Module "${m.id}" refers to unknown phase "${m.phaseId}".`);
+    if (!phases.has(m.phaseId))
+      errors.push(`Module "${m.id}" refers to unknown phase "${m.phaseId}".`);
     checkCompetencies(`Module "${m.id}"`, m.competencyIds);
-    for (const p of m.prerequisiteModuleIds) if (!modules.has(p)) errors.push(`Module "${m.id}" lists unknown prerequisite module "${p}".`);
+    for (const p of m.prerequisiteModuleIds)
+      if (!modules.has(p))
+        errors.push(`Module "${m.id}" lists unknown prerequisite module "${p}".`);
     const orders = new Set<number>();
     for (const l of m.lessons) {
-      if (orders.has(l.order)) errors.push(`Module "${m.id}" has two lessons with order ${l.order}.`);
+      if (orders.has(l.order))
+        errors.push(`Module "${m.id}" has two lessons with order ${l.order}.`);
       orders.add(l.order);
     }
   }
@@ -1000,7 +1535,8 @@ export function validateCurriculum(c: AssembledContent): string[] {
       return;
     }
     state.set(id, 'visiting');
-    for (const p of modules.get(id)?.prerequisiteModuleIds ?? []) if (modules.has(p)) visit(p, [...path, id]);
+    for (const p of modules.get(id)?.prerequisiteModuleIds ?? [])
+      if (modules.has(p)) visit(p, [...path, id]);
     state.set(id, 'done');
   };
   for (const m of c.modules) visit(m.id, []);
@@ -1016,7 +1552,9 @@ export function validateCurriculum(c: AssembledContent): string[] {
         if (block.type !== 'exercise') continue;
         const ex = exercises.get(block.exerciseId);
         if (!ex) {
-          errors.push(`Lesson "${lesson.id}" step ${i + 1} embeds unknown exercise "${block.exerciseId}".`);
+          errors.push(
+            `Lesson "${lesson.id}" step ${i + 1} embeds unknown exercise "${block.exerciseId}".`,
+          );
           continue;
         }
         usedExercises.add(ex.id);
@@ -1027,12 +1565,16 @@ export function validateCurriculum(c: AssembledContent): string[] {
     if (!kinds.has('learn')) errors.push(`Lesson "${lesson.id}" needs at least one Learn step.`);
     if (hasCode) {
       const missing = (['guided', 'challenge', 'review'] as const).filter((k) => !kinds.has(k));
-      if (missing.length) errors.push(`Lesson "${lesson.id}" has code exercises, so it needs guided, challenge and review steps (missing: ${missing.join(', ')}).`);
+      if (missing.length)
+        errors.push(
+          `Lesson "${lesson.id}" has code exercises, so it needs guided, challenge and review steps (missing: ${missing.join(', ')}).`,
+        );
     }
   }
 
   for (const a of assessments) {
-    if (a.questionIds.length + a.exerciseIds.length === 0) errors.push(`Assessment "${a.id}" has no questions or exercises.`);
+    if (a.questionIds.length + a.exerciseIds.length === 0)
+      errors.push(`Assessment "${a.id}" has no questions or exercises.`);
     for (const q of a.questionIds) {
       if (!questions.has(q)) errors.push(`Assessment "${a.id}" refers to unknown question "${q}".`);
       usedQuestions.add(q);
@@ -1040,16 +1582,19 @@ export function validateCurriculum(c: AssembledContent): string[] {
     for (const e of a.exerciseIds) {
       const ex = exercises.get(e);
       if (!ex) errors.push(`Assessment "${a.id}" refers to unknown exercise "${e}".`);
-      else if (ex.kind !== 'js-code') errors.push(`Assessment "${a.id}" can only include js-code exercises; "${e}" is a quiz.`);
+      else if (ex.kind !== 'js-code')
+        errors.push(`Assessment "${a.id}" can only include js-code exercises; "${e}" is a quiz.`);
       usedExercises.add(e);
     }
   }
 
   for (const ex of c.exercises) {
     checkCompetencies(`Exercise "${ex.id}"`, ex.competencyIds);
-    if (!usedExercises.has(ex.id)) errors.push(`Exercise "${ex.id}" is not used by any lesson or assessment.`);
+    if (!usedExercises.has(ex.id))
+      errors.push(`Exercise "${ex.id}" is not used by any lesson or assessment.`);
     if (ex.kind === 'js-code') {
-      if (ex.hints.length < 2) errors.push(`Exercise "${ex.id}" needs at least 2 hints (it has ${ex.hints.length}).`);
+      if (ex.hints.length < 2)
+        errors.push(`Exercise "${ex.id}" needs at least 2 hints (it has ${ex.hints.length}).`);
       const grader = graders.get(ex.id);
       if (!grader) {
         errors.push(`Exercise "${ex.id}" has no grader.`);
@@ -1057,10 +1602,16 @@ export function validateCurriculum(c: AssembledContent): string[] {
       }
       const criteria = new Set(ex.acceptanceCriteria.map((k) => k.id));
       for (const kase of grader.cases) {
-        if (!criteria.has(kase.criterionId)) errors.push(`Grader for "${ex.id}" case "${kase.id}" refers to unknown criterion "${kase.criterionId}".`);
+        if (!criteria.has(kase.criterionId))
+          errors.push(
+            `Grader for "${ex.id}" case "${kase.id}" refers to unknown criterion "${kase.criterionId}".`,
+          );
       }
       for (const k of criteria) {
-        if (!grader.cases.some((kase) => kase.criterionId === k)) errors.push(`Acceptance criterion "${k}" of exercise "${ex.id}" is not checked by any grader case.`);
+        if (!grader.cases.some((kase) => kase.criterionId === k))
+          errors.push(
+            `Acceptance criterion "${k}" of exercise "${ex.id}" is not checked by any grader case.`,
+          );
       }
     } else {
       for (const q of ex.questionIds) {
@@ -1073,21 +1624,29 @@ export function validateCurriculum(c: AssembledContent): string[] {
   for (const g of c.graders) {
     const ex = exercises.get(g.exerciseId);
     if (!ex) errors.push(`Grader refers to unknown exercise "${g.exerciseId}".`);
-    else if (ex.kind !== 'js-code') errors.push(`Grader for "${g.exerciseId}" is not allowed: only js-code exercises have graders.`);
+    else if (ex.kind !== 'js-code')
+      errors.push(
+        `Grader for "${g.exerciseId}" is not allowed: only js-code exercises have graders.`,
+      );
   }
 
-  for (const k of c.questionKeys) if (!questions.has(k.questionId)) errors.push(`Answer key refers to unknown question "${k.questionId}".`);
+  for (const k of c.questionKeys)
+    if (!questions.has(k.questionId))
+      errors.push(`Answer key refers to unknown question "${k.questionId}".`);
 
   for (const q of c.questions) {
     checkCompetencies(`Question "${q.id}"`, q.competencyIds);
-    if (!usedQuestions.has(q.id)) errors.push(`Question "${q.id}" is not used by any quiz or assessment.`);
+    if (!usedQuestions.has(q.id))
+      errors.push(`Question "${q.id}" is not used by any quiz or assessment.`);
     const key = keys.get(q.id);
     if (!key) {
       errors.push(`Question "${q.id}" has no answer key.`);
       continue;
     }
     if (key.variants.length !== q.variants.length) {
-      errors.push(`Answer key for "${q.id}" has ${key.variants.length} variants but the question has ${q.variants.length}.`);
+      errors.push(
+        `Answer key for "${q.id}" has ${key.variants.length} variants but the question has ${q.variants.length}.`,
+      );
       continue;
     }
     q.variants.forEach((variant, v) => {
@@ -1095,22 +1654,35 @@ export function validateCurriculum(c: AssembledContent): string[] {
       const isChoice = q.kind === 'single' || q.kind === 'multi';
       if (isChoice) {
         const options = variant.options ?? [];
-        if (options.length < 2) errors.push(`Question "${q.id}" variant ${v} needs at least 2 options.`);
+        if (options.length < 2)
+          errors.push(`Question "${q.id}" variant ${v} needs at least 2 options.`);
         const ids = new Set<string>();
         for (const o of options) {
-          if (ids.has(o.id)) errors.push(`Question "${q.id}" variant ${v} has duplicate option id "${o.id}".`);
+          if (ids.has(o.id))
+            errors.push(`Question "${q.id}" variant ${v} has duplicate option id "${o.id}".`);
           ids.add(o.id);
         }
-        for (const id of kv.correct) if (!ids.has(id)) errors.push(`Answer key for "${q.id}" variant ${v} marks unknown option "${id}" as correct.`);
+        for (const id of kv.correct)
+          if (!ids.has(id))
+            errors.push(
+              `Answer key for "${q.id}" variant ${v} marks unknown option "${id}" as correct.`,
+            );
         if (q.kind === 'single' && kv.correct.length !== 1) {
-          errors.push(`Single-choice question "${q.id}" variant ${v} must have exactly one correct option (has ${kv.correct.length}).`);
+          errors.push(
+            `Single-choice question "${q.id}" variant ${v} must have exactly one correct option (has ${kv.correct.length}).`,
+          );
         }
         for (const id of ids) {
-          if (!kv.optionExplanations?.[id]) errors.push(`Answer key for "${q.id}" variant ${v} is missing an explanation for option "${id}".`);
+          if (!kv.optionExplanations?.[id])
+            errors.push(
+              `Answer key for "${q.id}" variant ${v} is missing an explanation for option "${id}".`,
+            );
         }
       } else {
-        if (variant.options?.length) errors.push(`Question "${q.id}" (${q.kind}) must not have options.`);
-        if (q.kind === 'predict-output' && !variant.code) errors.push(`Predict-output question "${q.id}" variant ${v} needs a code snippet.`);
+        if (variant.options?.length)
+          errors.push(`Question "${q.id}" (${q.kind}) must not have options.`);
+        if (q.kind === 'predict-output' && !variant.code)
+          errors.push(`Predict-output question "${q.id}" variant ${v} needs a code snippet.`);
       }
     });
   }
@@ -1120,9 +1692,19 @@ export function validateCurriculum(c: AssembledContent): string[] {
 ```
 
 `packages/curriculum/src/load.ts`:
+
 ```ts
 import { createHash } from 'node:crypto';
-import type { CodeGrader, Competency, Lesson, ModuleSummary, Phase, QuestionDefinition, QuestionKey, ReferencePage } from '@academy/shared';
+import type {
+  CodeGrader,
+  Competency,
+  Lesson,
+  ModuleSummary,
+  Phase,
+  QuestionDefinition,
+  QuestionKey,
+  ReferencePage,
+} from '@academy/shared';
 import { assembleContent } from './assemble.ts';
 import type { AssessmentDefinition, ExerciseDefinition } from './schema.ts';
 import { validateCurriculum } from './validate.ts';
@@ -1159,7 +1741,11 @@ export class CurriculumError extends Error {
   }
 }
 
-export function loadCurriculum(source: unknown, grading: unknown, readFile?: (path: string) => string): Curriculum {
+export function loadCurriculum(
+  source: unknown,
+  grading: unknown,
+  readFile?: (path: string) => string,
+): Curriculum {
   const { assembled, errors } = assembleContent(source, grading, readFile);
   if (!assembled) throw new CurriculumError(errors);
   const all = [...errors, ...validateCurriculum(assembled)];
@@ -1167,7 +1753,9 @@ export function loadCurriculum(source: unknown, grading: unknown, readFile?: (pa
 
   const phases = [...assembled.phases].sort((a, b) => a.order - b.order);
   const phaseOrder = new Map(phases.map((p, i) => [p.id, i]));
-  const moduleDefs = [...assembled.modules].sort((a, b) => phaseOrder.get(a.phaseId)! - phaseOrder.get(b.phaseId)! || a.order - b.order);
+  const moduleDefs = [...assembled.modules].sort(
+    (a, b) => phaseOrder.get(a.phaseId)! - phaseOrder.get(b.phaseId)! || a.order - b.order,
+  );
   const lessonById = new Map(assembled.lessons.map((l) => [l.id, l]));
 
   const modules: ModuleSummary[] = moduleDefs.map((m) => ({
@@ -1184,13 +1772,16 @@ export function loadCurriculum(source: unknown, grading: unknown, readFile?: (pa
     assessmentId: m.assessment?.id ?? null,
   }));
   const lessons = modules.flatMap((m) => m.lessonIds.map((id) => lessonById.get(id)!));
-  const assessments = moduleDefs.flatMap((m) => (m.assessment ? [{ ...m.assessment, moduleId: m.id }] : []));
+  const assessments = moduleDefs.flatMap((m) =>
+    m.assessment ? [{ ...m.assessment, moduleId: m.id }] : [],
+  );
 
   const lessonIdByExerciseId = new Map<string, string>();
   for (const lesson of lessons) {
     for (const step of lesson.steps) {
       for (const block of step.blocks) {
-        if (block.type === 'exercise' && !lessonIdByExerciseId.has(block.exerciseId)) lessonIdByExerciseId.set(block.exerciseId, lesson.id);
+        if (block.type === 'exercise' && !lessonIdByExerciseId.has(block.exerciseId))
+          lessonIdByExerciseId.set(block.exerciseId, lesson.id);
       }
     }
   }
@@ -1199,7 +1790,10 @@ export function loadCurriculum(source: unknown, grading: unknown, readFile?: (pa
     ...assembled,
     modules: assembled.modules.map(({ sourceDir: _sourceDir, ...rest }) => rest),
   };
-  const version = createHash('sha256').update(JSON.stringify(versionSource)).digest('hex').slice(0, 12);
+  const version = createHash('sha256')
+    .update(JSON.stringify(versionSource))
+    .digest('hex')
+    .slice(0, 12);
 
   return {
     version,
@@ -1225,6 +1819,7 @@ export function loadCurriculum(source: unknown, grading: unknown, readFile?: (pa
 ```
 
 `packages/curriculum/src/public.ts`:
+
 ```ts
 import type { PublicExercise, PublicQuestion, QuestionDefinition } from '@academy/shared';
 import type { ExerciseDefinition } from './schema.ts';
@@ -1248,7 +1843,13 @@ export function toPublicExercise(def: ExerciseDefinition): PublicExercise {
 export function resolveQuestion(def: QuestionDefinition, variantIndex: number): PublicQuestion {
   const variant = def.variants[variantIndex];
   if (!variant) throw new RangeError(`Question "${def.id}" has no variant ${variantIndex}.`);
-  const q: PublicQuestion = { id: def.id, kind: def.kind, variantIndex, prompt: variant.prompt, competencyIds: def.competencyIds };
+  const q: PublicQuestion = {
+    id: def.id,
+    kind: def.kind,
+    variantIndex,
+    prompt: variant.prompt,
+    competencyIds: def.competencyIds,
+  };
   if (variant.code !== undefined) q.code = variant.code;
   if (variant.options !== undefined) q.options = variant.options;
   return q;
@@ -1264,10 +1865,12 @@ export function pickVariant(seed: number, questionId: string, count: number): nu
   return hash % count;
 }
 ```
+
 (The `resolveQuestion` test expects key order `id, kind, variantIndex, prompt, options, competencyIds`;
 `toEqual` ignores key order, so the shape above passes.)
 
 `packages/curriculum/src/verify.ts`:
+
 ```ts
 import type { CodeRunner, QuizAnswer } from '@academy/shared';
 import { evaluateCodeSubmission, evaluateQuizSubmission, gradeQuestion } from '@academy/evaluation';
@@ -1283,21 +1886,44 @@ export async function verifyCurriculum(c: Curriculum, runner: CodeRunner): Promi
       const exercise = toPublicExercise(ex);
       if (exercise.kind !== 'js-code') return;
       const grader = c.graderByExerciseId.get(ex.id)!;
-      const reference = await evaluateCodeSubmission({ exercise, grader, code: ex.referenceSolution.code, runner });
+      const reference = await evaluateCodeSubmission({
+        exercise,
+        grader,
+        code: ex.referenceSolution.code,
+        runner,
+      });
       if (reference.status !== 'passed') {
-        const why = reference.errors[0]?.message ?? reference.requirements.find((r) => r.status !== 'met')?.message ?? reference.status;
+        const why =
+          reference.errors[0]?.message ??
+          reference.requirements.find((r) => r.status !== 'met')?.message ??
+          reference.status;
         problems.push(`Reference solution for "${ex.id}" does not pass its grader: ${why}`);
       }
-      const starter = await evaluateCodeSubmission({ exercise, grader, code: ex.starterCode, runner });
-      if (starter.status === 'passed') problems.push(`Starter code for "${ex.id}" already passes its grader, so the exercise teaches nothing.`);
+      const starter = await evaluateCodeSubmission({
+        exercise,
+        grader,
+        code: ex.starterCode,
+        runner,
+      });
+      if (starter.status === 'passed')
+        problems.push(
+          `Starter code for "${ex.id}" already passes its grader, so the exercise teaches nothing.`,
+        );
     }),
   );
 
   for (const q of c.questionById.values()) {
     const key = c.keyByQuestionId.get(q.id)!;
     key.variants.forEach((kv, v) => {
-      const answer: QuizAnswer = { questionId: q.id, variantIndex: v, answer: q.kind === 'single' || q.kind === 'multi' ? kv.correct : [kv.correct[0]!] };
-      if (!gradeQuestion(q, key, answer).correct) problems.push(`Answer key for question "${q.id}" variant ${v} is not accepted by the grader.`);
+      const answer: QuizAnswer = {
+        questionId: q.id,
+        variantIndex: v,
+        answer: q.kind === 'single' || q.kind === 'multi' ? kv.correct : [kv.correct[0]!],
+      };
+      if (!gradeQuestion(q, key, answer).correct)
+        problems.push(
+          `Answer key for question "${q.id}" variant ${v} is not accepted by the grader.`,
+        );
     });
   }
 
@@ -1310,23 +1936,36 @@ export async function verifyCurriculum(c: Curriculum, runner: CodeRunner): Promi
     const answers = questions.map((q, i) => ({
       questionId: q.id,
       variantIndex: 0,
-      answer: q.kind === 'single' || q.kind === 'multi' ? keys[i]!.variants[0]!.correct : [keys[i]!.variants[0]!.correct[0]!],
+      answer:
+        q.kind === 'single' || q.kind === 'multi'
+          ? keys[i]!.variants[0]!.correct
+          : [keys[i]!.variants[0]!.correct[0]!],
     }));
     const r = evaluateQuizSubmission({ exercise, questions, keys, answers });
-    if (r.score.percent !== 100) problems.push(`Answer key for quiz "${ex.id}" does not score 100%.`);
+    if (r.score.percent !== 100)
+      problems.push(`Answer key for quiz "${ex.id}" does not score 100%.`);
   }
   return problems.sort();
 }
 ```
 
 `packages/curriculum/content/index.ts` (empty until Task 7):
+
 ```ts
 import type { ContentSource } from '../src/schema.ts';
 
-export const content: ContentSource = { phases: [], competencies: [], modules: [], exercises: [], questions: [], referencePages: [] };
+export const content: ContentSource = {
+  phases: [],
+  competencies: [],
+  modules: [],
+  exercises: [],
+  questions: [],
+  referencePages: [],
+};
 ```
 
 `packages/curriculum/content/grading.ts`:
+
 ```ts
 import type { GradingSource } from '../src/schema.ts';
 
@@ -1335,6 +1974,7 @@ export const grading: GradingSource = { graders: [], questionKeys: [] };
 ```
 
 `packages/curriculum/src/default.ts`:
+
 ```ts
 import { content } from '../content/index.ts';
 import { grading } from '../content/grading.ts';
@@ -1346,6 +1986,7 @@ export function loadDefaultCurriculum(): Curriculum {
 ```
 
 `packages/curriculum/src/testing.ts`:
+
 ```ts
 import { fixtureGrading } from '../test/fixtures/content/grading.ts';
 import { fixtureContent } from '../test/fixtures/content/index.ts';
@@ -1358,18 +1999,25 @@ export function loadFixtureCurriculum(): Curriculum {
 ```
 
 `packages/curriculum/src/index.ts`:
+
 ```ts
 export * from './schema.ts';
 export { parseLessonMarkdown } from './markdown.ts';
 export { assembleContent, type AssembledContent } from './assemble.ts';
 export { validateCurriculum } from './validate.ts';
-export { CurriculumError, loadCurriculum, type Curriculum, type CurriculumAssessment } from './load.ts';
+export {
+  CurriculumError,
+  loadCurriculum,
+  type Curriculum,
+  type CurriculumAssessment,
+} from './load.ts';
 export { pickVariant, resolveQuestion, toPublicExercise } from './public.ts';
 export { verifyCurriculum } from './verify.ts';
 export { loadDefaultCurriculum } from './default.ts';
 ```
 
 `packages/curriculum/scripts/check-content.ts`:
+
 ```ts
 import { createSandbox } from '@academy/sandbox';
 import { CurriculumError, loadDefaultCurriculum, verifyCurriculum } from '../src/index.ts';

@@ -22,17 +22,17 @@ installation. No AI, no paid services, no accounts.
 
 ## 2. Assumptions (recorded so they can be challenged)
 
-| # | Assumption | Consequence |
-|---|------------|-------------|
-| A1 | One learner per installation; no login for the academy itself. | One `Learner` row; "reset my progress" in settings. |
-| A2 | Learner installs the current Node.js LTS (26.x as of Dec 2026). `engines.node >= 26`. | Node 26's permission model blocks network (`--allow-net`) as well as fs/child/worker. Node 24 lacks network restriction, so it is not supported. |
-| A3 | TypeScript is pinned to 6.0.x, not 7.x. | `typescript-eslint` 8.x supports TS `< 6.1`. Revisit when it supports 7. |
-| A4 | Prisma 7.10.x (latest stable; npm `latest` points at an 8.0 RC). | Uses `prisma.config.ts` and the `@prisma/adapter-better-sqlite3` driver adapter. |
-| A5 | Database lives at `<repo>/data/academy.db` (gitignored), overridable via `ACADEMY_DATA_DIR`. | A beginner can find, back up, or delete it. |
-| A6 | Practice-app state is in-memory, seeded deterministically, and resettable. Persisting it across restarts adds nothing for learning. | Fast reset; deterministic tests. |
-| A7 | Content is authored in English. | i18n is out of scope. |
-| A8 | Prisma 7 does not auto-run `generate` after migrations; the generated client lives in `apps/api/src/generated/prisma` (gitignored) and is produced by the root `postinstall`. | CI and learners get it from `npm install`. |
-| A9 | The Practice Lab listener (:4500) is started from M3, when the first playground exists. M1 starts only :4400. | No empty server in M1. |
+| #   | Assumption                                                                                                                                                                    | Consequence                                                                                                                                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A1  | One learner per installation; no login for the academy itself.                                                                                                                | One `Learner` row; "reset my progress" in settings.                                                                                              |
+| A2  | Learner installs the current Node.js LTS (26.x as of Dec 2026). `engines.node >= 26`.                                                                                         | Node 26's permission model blocks network (`--allow-net`) as well as fs/child/worker. Node 24 lacks network restriction, so it is not supported. |
+| A3  | TypeScript is pinned to 6.0.x, not 7.x.                                                                                                                                       | `typescript-eslint` 8.x supports TS `< 6.1`. Revisit when it supports 7.                                                                         |
+| A4  | Prisma 7.10.x (latest stable; npm `latest` points at an 8.0 RC).                                                                                                              | Uses `prisma.config.ts` and the `@prisma/adapter-better-sqlite3` driver adapter.                                                                 |
+| A5  | Database lives at `<repo>/data/academy.db` (gitignored), overridable via `ACADEMY_DATA_DIR`.                                                                                  | A beginner can find, back up, or delete it.                                                                                                      |
+| A6  | Practice-app state is in-memory, seeded deterministically, and resettable. Persisting it across restarts adds nothing for learning.                                           | Fast reset; deterministic tests.                                                                                                                 |
+| A7  | Content is authored in English.                                                                                                                                               | i18n is out of scope.                                                                                                                            |
+| A8  | Prisma 7 does not auto-run `generate` after migrations; the generated client lives in `apps/api/src/generated/prisma` (gitignored) and is produced by the root `postinstall`. | CI and learners get it from `npm install`.                                                                                                       |
+| A9  | The Practice Lab listener (:4500) is started from M3, when the first playground exists. M1 starts only :4400.                                                                 | No empty server in M1.                                                                                                                           |
 
 ## 3. Runtime topology
 
@@ -105,19 +105,19 @@ learner-cli ──► shared, evaluation
 
 ## 5. Technology and versions
 
-| Area | Choice (pinned at install, verified compatible) |
-|------|------------------------------------------------|
-| Runtime | Node ≥ 26 LTS, npm 11 workspaces |
-| Language | TypeScript 6.0.x, `strict`, ESM everywhere |
-| UI | React 19.3, react-router 8 (library mode), Tailwind CSS 4.3 via `@tailwindcss/vite`, Vite 8 + `@vitejs/plugin-react` 6 |
-| Editor | `monaco-editor` 0.58 + `@monaco-editor/react` 4.7, loaded from the **local** bundle (no CDN, works offline) |
-| Markdown | `react-markdown` + `remark-gfm`, custom renderers for academy blocks |
-| Server | Express 5.3, run directly by Node 26 native type stripping (`node apps/api/src/main.ts`); all TS uses erasable syntax only (`erasableSyntaxOnly`). No `tsx` (its CLI IPC pipe is also blocked by the dev sandbox). |
-| Data | Prisma 7.10 + `@prisma/adapter-better-sqlite3`, SQLite |
-| Validation | zod 4 |
-| Tests | Vitest 5 (unit/integration), Playwright Test 1.66 (+ `@axe-core/playwright`) for e2e |
-| Quality | ESLint 10 flat config + `typescript-eslint` 8, Prettier 3 |
-| CI | GitHub Actions (ubuntu; Windows job for sandbox tests from M2) |
+| Area       | Choice (pinned at install, verified compatible)                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Runtime    | Node ≥ 26 LTS, npm 11 workspaces                                                                                                                                                                                   |
+| Language   | TypeScript 6.0.x, `strict`, ESM everywhere                                                                                                                                                                         |
+| UI         | React 19.3, react-router 8 (library mode), Tailwind CSS 4.3 via `@tailwindcss/vite`, Vite 8 + `@vitejs/plugin-react` 6                                                                                             |
+| Editor     | `monaco-editor` 0.58 + `@monaco-editor/react` 4.7, loaded from the **local** bundle (no CDN, works offline)                                                                                                        |
+| Markdown   | `react-markdown` + `remark-gfm`, custom renderers for academy blocks                                                                                                                                               |
+| Server     | Express 5.3, run directly by Node 26 native type stripping (`node apps/api/src/main.ts`); all TS uses erasable syntax only (`erasableSyntaxOnly`). No `tsx` (its CLI IPC pipe is also blocked by the dev sandbox). |
+| Data       | Prisma 7.10 + `@prisma/adapter-better-sqlite3`, SQLite                                                                                                                                                             |
+| Validation | zod 4                                                                                                                                                                                                              |
+| Tests      | Vitest 5 (unit/integration), Playwright Test 1.66 (+ `@axe-core/playwright`) for e2e                                                                                                                               |
+| Quality    | ESLint 10 flat config + `typescript-eslint` 8, Prettier 3                                                                                                                                                          |
+| CI         | GitHub Actions (ubuntu; Windows job for sandbox tests from M2)                                                                                                                                                     |
 
 Any deviation found during installation is recorded in `docs/ARCHITECTURE.md` with its reason.
 
@@ -156,20 +156,20 @@ content/
 
 ### Entities
 
-| Entity | Key fields |
-|--------|-----------|
-| `Competency` | id, title, description, phaseId |
-| `LearningPhase` | id, order, title, summary |
-| `Module` | id, phaseId, order, title, summary, objectives[], competencyIds[], prerequisiteModuleIds[], estimatedMinutes, lessonIds[], assessmentId |
-| `Lesson` | id, moduleId, order, title, objectives[], estimatedMinutes, steps[] |
-| `LessonStep` | kind ∈ `learn` `observe` `guided` `challenge` `review` `apply`, markdown body, optional exerciseIds[]. "Validate" is not a separate step: it is the submit → EvaluationResult panel attached to `guided`/`challenge` exercises. `review` content (common mistakes, reference solution) follows the solution reveal policy. |
-| `Exercise` | id, version, kind ∈ `js-code` `quiz` (M1); `ts-code` `playwright` `design` (later), title, prompt (md), difficulty 1–5, competencyIds[], acceptanceCriteria[{id, text}], hints[] (ordered), starterCode, referenceSolution{code, explanation, alternatives, commonMistakes}, solutionPolicy |
-| `Question` | id, version, kind ∈ `single` `multi` `predict-output` `fill-in` (M1; `order` from M2), competencyIds[], variants[{prompt, code?, options[{id, text}]}] (≥ 1 authored variant; assessments pick one per seed) |
-| `Assessment` | id, moduleId, title, passPercent, sections[{questionIds or exerciseIds, pick?}], maxVariantSeed |
-| `Grader` (private) | exerciseId, cases[{id, criterionId, kind, …}], requiredConstructs[], staticRules[] |
-| `QuestionKey` (private) | questionId, correct answer(s), per-option explanation, general explanation |
-| `PracticeEnvironment` (M3) | id, kind ∈ `playground` `app`, title, path, variants[], seed |
-| `EvaluationRule` | id, category, severity, advisory:boolean, description |
+| Entity                     | Key fields                                                                                                                                                                                                                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Competency`               | id, title, description, phaseId                                                                                                                                                                                                                                                                                            |
+| `LearningPhase`            | id, order, title, summary                                                                                                                                                                                                                                                                                                  |
+| `Module`                   | id, phaseId, order, title, summary, objectives[], competencyIds[], prerequisiteModuleIds[], estimatedMinutes, lessonIds[], assessmentId                                                                                                                                                                                    |
+| `Lesson`                   | id, moduleId, order, title, objectives[], estimatedMinutes, steps[]                                                                                                                                                                                                                                                        |
+| `LessonStep`               | kind ∈ `learn` `observe` `guided` `challenge` `review` `apply`, markdown body, optional exerciseIds[]. "Validate" is not a separate step: it is the submit → EvaluationResult panel attached to `guided`/`challenge` exercises. `review` content (common mistakes, reference solution) follows the solution reveal policy. |
+| `Exercise`                 | id, version, kind ∈ `js-code` `quiz` (M1); `ts-code` `playwright` `design` (later), title, prompt (md), difficulty 1–5, competencyIds[], acceptanceCriteria[{id, text}], hints[] (ordered), starterCode, referenceSolution{code, explanation, alternatives, commonMistakes}, solutionPolicy                                |
+| `Question`                 | id, version, kind ∈ `single` `multi` `predict-output` `fill-in` (M1; `order` from M2), competencyIds[], variants[{prompt, code?, options[{id, text}]}] (≥ 1 authored variant; assessments pick one per seed)                                                                                                               |
+| `Assessment`               | id, moduleId, title, passPercent, sections[{questionIds or exerciseIds, pick?}], maxVariantSeed                                                                                                                                                                                                                            |
+| `Grader` (private)         | exerciseId, cases[{id, criterionId, kind, …}], requiredConstructs[], staticRules[]                                                                                                                                                                                                                                         |
+| `QuestionKey` (private)    | questionId, correct answer(s), per-option explanation, general explanation                                                                                                                                                                                                                                                 |
+| `PracticeEnvironment` (M3) | id, kind ∈ `playground` `app`, title, path, variants[], seed                                                                                                                                                                                                                                                               |
+| `EvaluationRule`           | id, category, severity, advisory:boolean, description                                                                                                                                                                                                                                                                      |
 
 Lesson Markdown uses a small, documented set of fenced blocks rendered by academy components:
 
@@ -191,13 +191,13 @@ Hints are served one at a time on request and each reveal is recorded.
 
 ## 7. Persistence (Prisma/SQLite)
 
-| Model | Purpose |
-|-------|---------|
-| `Learner` | Single row: display name, theme, createdAt |
-| `LessonProgress` | lessonId, status (`not-started` `in-progress` `completed`), startedAt, completedAt, timeSpentSec, lastStepIndex |
-| `ExerciseProgress` | exerciseId, status (`not-started` `attempted` `passed`), attempts, hintsRevealed, bestScore, draftCode, solutionViewedAt |
-| `Submission` | id, exerciseId, exerciseVersion, source (`editor` `quiz` `cli`), payload JSON, status, scorePercent, result JSON (the `EvaluationResult` contract), createdAt. One row per graded attempt (submission and its result are 1:1, so one table). |
-| `AssessmentAttempt` | assessmentId, seed, startedAt, submittedAt, scorePercent, passed, answers JSON, result JSON |
+| Model               | Purpose                                                                                                                                                                                                                                      |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Learner`           | Single row: display name, theme, createdAt                                                                                                                                                                                                   |
+| `LessonProgress`    | lessonId, status (`not-started` `in-progress` `completed`), startedAt, completedAt, timeSpentSec, lastStepIndex                                                                                                                              |
+| `ExerciseProgress`  | exerciseId, status (`not-started` `attempted` `passed`), attempts, hintsRevealed, bestScore, draftCode, solutionViewedAt                                                                                                                     |
+| `Submission`        | id, exerciseId, exerciseVersion, source (`editor` `quiz` `cli`), payload JSON, status, scorePercent, result JSON (the `EvaluationResult` contract), createdAt. One row per graded attempt (submission and its result are 1:1, so one table). |
+| `AssessmentAttempt` | assessmentId, seed, startedAt, submittedAt, scorePercent, passed, answers JSON, result JSON                                                                                                                                                  |
 
 Competency levels and recommendations are **derived** on read from these tables (no stored
 denormalized state to drift). Time spent: the UI sends heartbeat deltas while a lesson tab is
@@ -211,25 +211,25 @@ All bodies validated with zod schemas from `packages/shared` on the server; the 
 typed client built on the same schemas. Errors use one shape:
 `{ error: { code, message, details? } }` with beginner-readable `message`.
 
-| Method & path | Purpose |
-|---------------|---------|
-| `GET /api/health` | liveness + content version |
-| `GET /api/curriculum` | phases → modules → lesson summaries with learner status |
-| `GET /api/lessons/:id` | lesson steps + public exercise/question data |
-| `POST /api/lessons/:id/progress` | `{ status?, lastStepIndex?, timeSpentDeltaSec? }` |
-| `GET /api/exercises/:id` | public exercise + learner state (draft, attempts, hints revealed so far) |
-| `PUT /api/exercises/:id/draft` | autosave editor code |
-| `POST /api/exercises/:id/hints/next` | reveal and record the next hint |
-| `POST /api/exercises/:id/run` | run code in the sandbox without grading (console output) |
-| `POST /api/exercises/:id/submissions` | grade code or quiz answers → `EvaluationResult` |
-| `GET /api/exercises/:id/solution` | reference solution if policy allows (else 403 with explanation) |
-| `GET /api/submissions?exerciseId=` / `GET /api/submissions/:id` | attempt history / full report |
-| `POST /api/assessments/:id/attempts` | start attempt (server picks seed → question variants) |
-| `POST /api/assessments/attempts/:attemptId/submit` | grade attempt, explain each answer |
-| `GET /api/reference` / `GET /api/reference/:slug` | reference library list / page (Markdown) |
-| `GET /api/assessments/:id` | assessment summary + attempt history |
-| `GET /api/dashboard` | progress summary, continue-learning, recommendations, competencies, recent submissions |
-| `POST /api/learner/reset` | wipe progress (confirmation in UI) |
+| Method & path                                                   | Purpose                                                                                |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `GET /api/health`                                               | liveness + content version                                                             |
+| `GET /api/curriculum`                                           | phases → modules → lesson summaries with learner status                                |
+| `GET /api/lessons/:id`                                          | lesson steps + public exercise/question data                                           |
+| `POST /api/lessons/:id/progress`                                | `{ status?, lastStepIndex?, timeSpentDeltaSec? }`                                      |
+| `GET /api/exercises/:id`                                        | public exercise + learner state (draft, attempts, hints revealed so far)               |
+| `PUT /api/exercises/:id/draft`                                  | autosave editor code                                                                   |
+| `POST /api/exercises/:id/hints/next`                            | reveal and record the next hint                                                        |
+| `POST /api/exercises/:id/run`                                   | run code in the sandbox without grading (console output)                               |
+| `POST /api/exercises/:id/submissions`                           | grade code or quiz answers → `EvaluationResult`                                        |
+| `GET /api/exercises/:id/solution`                               | reference solution if policy allows (else 403 with explanation)                        |
+| `GET /api/submissions?exerciseId=` / `GET /api/submissions/:id` | attempt history / full report                                                          |
+| `POST /api/assessments/:id/attempts`                            | start attempt (server picks seed → question variants)                                  |
+| `POST /api/assessments/attempts/:attemptId/submit`              | grade attempt, explain each answer                                                     |
+| `GET /api/reference` / `GET /api/reference/:slug`               | reference library list / page (Markdown)                                               |
+| `GET /api/assessments/:id`                                      | assessment summary + attempt history                                                   |
+| `GET /api/dashboard`                                            | progress summary, continue-learning, recommendations, competencies, recent submissions |
+| `POST /api/learner/reset`                                       | wipe progress (confirmation in UI)                                                     |
 
 ## 9. Sandbox (packages/sandbox)
 
@@ -296,13 +296,13 @@ Category = 'correctness' | 'coverage' | 'reliability' | 'robustness' | 'quality'
 
 Competency level per competency, computed from evidence:
 
-| Level | Rule |
-|-------|------|
-| `not-started` | no related lesson started |
-| `introduced` | ≥ 1 related lesson completed |
-| `practicing` | ≥ 1 related exercise passed |
-| `proficient` | all related exercises in completed lessons passed |
-| `mastered` | proficient **and** the module assessment covering it passed (≥ passPercent) |
+| Level         | Rule                                                                        |
+| ------------- | --------------------------------------------------------------------------- |
+| `not-started` | no related lesson started                                                   |
+| `introduced`  | ≥ 1 related lesson completed                                                |
+| `practicing`  | ≥ 1 related exercise passed                                                 |
+| `proficient`  | all related exercises in completed lessons passed                           |
+| `mastered`    | proficient **and** the module assessment covering it passed (≥ passPercent) |
 
 - **Weak areas**: competencies with ≥ 2 failed graded attempts and no pass, or a failed
   assessment section mapped to them.
@@ -347,14 +347,14 @@ M5: `add-defect-variant`, `add-evaluation-rule`.
 
 ## 14. Testing strategy
 
-| Layer | Tool | Examples |
-|-------|------|----------|
-| Unit | Vitest | schemas, content validator, mastery and recommendation rules, quiz scoring, AST rules, error explanations, score aggregation |
-| Content verification | Vitest | every exercise: reference solution passes its grader; starter code fails it; every question key is consistent |
-| Sandbox | Vitest (real processes) | each outcome kind; denial of fs/net/child/worker/env; cleanup after timeout |
-| API integration | Vitest + supertest, temp SQLite per test file | progress persistence, submissions, solution policy, assessment attempts, error shape |
-| E2E | Playwright + axe | complete a lesson, fail then pass an exercise with hints, take the assessment, **restart the server and see progress retained**, theme + keyboard navigation |
-| CI | GitHub Actions | lint, typecheck, unit/integration, content verification, e2e (chromium) |
+| Layer                | Tool                                          | Examples                                                                                                                                                     |
+| -------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit                 | Vitest                                        | schemas, content validator, mastery and recommendation rules, quiz scoring, AST rules, error explanations, score aggregation                                 |
+| Content verification | Vitest                                        | every exercise: reference solution passes its grader; starter code fails it; every question key is consistent                                                |
+| Sandbox              | Vitest (real processes)                       | each outcome kind; denial of fs/net/child/worker/env; cleanup after timeout                                                                                  |
+| API integration      | Vitest + supertest, temp SQLite per test file | progress persistence, submissions, solution policy, assessment attempts, error shape                                                                         |
+| E2E                  | Playwright + axe                              | complete a lesson, fail then pass an exercise with hints, take the assessment, **restart the server and see progress retained**, theme + keyboard navigation |
+| CI                   | GitHub Actions                                | lint, typecheck, unit/integration, content verification, e2e (chromium)                                                                                      |
 
 TDD for business logic (evaluation, mastery, recommendations, sandbox outcomes, API behaviour).
 
@@ -364,7 +364,7 @@ TDD for business logic (evaluation, mastery, recommendations, sandbox outcomes, 
 introductory module, solves code exercises with feedback, takes the module assessment, restarts
 the app, and finds all progress intact.
 
-Includes a *minimal* version of every layer, including the sandbox and Monaco editor, because the
+Includes a _minimal_ version of every layer, including the sandbox and Monaco editor, because the
 introductory module ends with running a first JavaScript program and the sandbox is the riskiest
 part of the architecture. M2 then broadens the editor/evaluation and adds the full programming
 curriculum.
@@ -374,20 +374,21 @@ Playwright, CI workflow, `.gitignore`, `CLAUDE.md`, all docs, four project skill
 
 **Module `getting-started`: "Your computer, the terminal, and your first program"** (Phase 1)
 
-| Lesson | Teaches | Exercises (all with hints, criteria, reference reasoning) |
-|--------|---------|-----------------------------------------------------------|
-| 1. Welcome: what programming and test automation are | what code, tests, automation, and Playwright are; how the academy works (steps, hints, feedback, honesty about limits) | single-choice + multi-select quiz |
-| 2. Files and directories | files, folders, extensions, the folder tree, absolute vs relative paths | `folder-tree` diagram; quizzes; seeded "which path?" predict question |
-| 3. The terminal | what a shell is; `pwd`, `ls`/`dir`, `cd`, `mkdir`, `..`; Windows vs macOS/Linux differences | `terminal-sim` widget (simulated filesystem: pwd/ls/cd/mkdir/clear, deterministic); fill-in-command and predict-location questions |
-| 4. Installing Node.js and running JavaScript | what Node.js is, installing LTS per OS, `node -v`, `node hello.js`, what an error looks like | install self-check (labelled self-assessed, not verified); quiz |
-| 5. Your first program | statements, `console.log`, strings vs numbers, comments, reading a `SyntaxError` | guided: print a greeting; challenge: print a 3-line test-report header; apply: print a test result summary line. All are `js-code` with `stdout` grading in the sandbox |
-| Assessment | mixed: single, multi, predict-output, fill-in, one code-writing task; pass 70 %, retakeable, seeded variants | |
+| Lesson                                               | Teaches                                                                                                                | Exercises (all with hints, criteria, reference reasoning)                                                                                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Welcome: what programming and test automation are | what code, tests, automation, and Playwright are; how the academy works (steps, hints, feedback, honesty about limits) | single-choice + multi-select quiz                                                                                                                                       |
+| 2. Files and directories                             | files, folders, extensions, the folder tree, absolute vs relative paths                                                | `folder-tree` diagram; quizzes; seeded "which path?" predict question                                                                                                   |
+| 3. The terminal                                      | what a shell is; `pwd`, `ls`/`dir`, `cd`, `mkdir`, `..`; Windows vs macOS/Linux differences                            | `terminal-sim` widget (simulated filesystem: pwd/ls/cd/mkdir/clear, deterministic); fill-in-command and predict-location questions                                      |
+| 4. Installing Node.js and running JavaScript         | what Node.js is, installing LTS per OS, `node -v`, `node hello.js`, what an error looks like                           | install self-check (labelled self-assessed, not verified); quiz                                                                                                         |
+| 5. Your first program                                | statements, `console.log`, strings vs numbers, comments, reading a `SyntaxError`                                       | guided: print a greeting; challenge: print a 3-line test-report header; apply: print a test result summary line. All are `js-code` with `stdout` grading in the sandbox |
+| Assessment                                           | mixed: single, multi, predict-output, fill-in, one code-writing task; pass 70 %, retakeable, seeded variants           |                                                                                                                                                                         |
 
 **UI:** shell, theme, Dashboard, Curriculum, Lesson workspace, Assessment, Results (history and
 report), Reference (Terminal & Node cheat sheet, testing-terms glossary seed), Settings (theme,
 reset progress).
 
 **Acceptance (all verified by executed tests):**
+
 1. Content validator passes; every reference solution passes and every starter fails its grader.
 2. Sandbox denies fs/net/child/worker/env access and enforces timeout/memory/output limits.
 3. API integration tests pass against a temporary database.
@@ -399,22 +400,22 @@ reset progress).
 
 ## 16. Milestones 2–8 (boundaries; detailed plans at each start)
 
-| M | Delivers | Key new pieces |
-|---|----------|----------------|
-| 2 | Full Phase 1 programming curriculum (variables → async/await, debugging, problem solving) | `expression`/`script` test cases, required-construct rules, error-explanation table, multi-file module exercises, Windows CI job |
-| 3 | Phase 2 (web fundamentals) + Phase 3 (testing fundamentals) + first playground set | `practice-apps` server/web, `/__lab` reset + scenarios, playgrounds (HTML elements, buttons, inputs, forms, dialogs, dynamic content, loading, visibility, disabled, tables, …), test-case-design exercises with checklists |
-| 4 | Phase 4 Playwright fundamentals | `learner-workspace`, `learner-cli` (`academy list/run/submit`), staged execution with timeouts + process-tree cleanup, Playwright JSON results → EvaluationResult, artifacts |
-| 5 | Phases 5–6 intermediate/advanced Playwright | remaining playgrounds (iframes, shadow DOM, tabs, uploads, WebSocket, network…), defect variants, defect-detection scoring, reliability (repeat-each) and robustness (alternate seeds/markup) runs, Playwright AST rules |
-| 6 | Phase 7 TypeScript + Phase 8 framework development + business apps (e-commerce, banking, employees, hotel, tasks) with APIs and defect variants | `ts-code` exercises (transpile + type-check diagnostics), framework assignments with architectural checks |
-| 7 | Phase 9 industry practices + Phase 10 capstone + final assessments | CI/CD curriculum using the learner workspace, capstone brief/docs/known+unknown defects, rubric-based self-assessment for subjective parts |
-| 8 | Content review, accessibility/usability, reliability, docs, final verification | full-curriculum verification run, axe sweep, cross-OS install check |
+| M   | Delivers                                                                                                                                        | Key new pieces                                                                                                                                                                                                              |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2   | Full Phase 1 programming curriculum (variables → async/await, debugging, problem solving)                                                       | `expression`/`script` test cases, required-construct rules, error-explanation table, multi-file module exercises, Windows CI job                                                                                            |
+| 3   | Phase 2 (web fundamentals) + Phase 3 (testing fundamentals) + first playground set                                                              | `practice-apps` server/web, `/__lab` reset + scenarios, playgrounds (HTML elements, buttons, inputs, forms, dialogs, dynamic content, loading, visibility, disabled, tables, …), test-case-design exercises with checklists |
+| 4   | Phase 4 Playwright fundamentals                                                                                                                 | `learner-workspace`, `learner-cli` (`academy list/run/submit`), staged execution with timeouts + process-tree cleanup, Playwright JSON results → EvaluationResult, artifacts                                                |
+| 5   | Phases 5–6 intermediate/advanced Playwright                                                                                                     | remaining playgrounds (iframes, shadow DOM, tabs, uploads, WebSocket, network…), defect variants, defect-detection scoring, reliability (repeat-each) and robustness (alternate seeds/markup) runs, Playwright AST rules    |
+| 6   | Phase 7 TypeScript + Phase 8 framework development + business apps (e-commerce, banking, employees, hotel, tasks) with APIs and defect variants | `ts-code` exercises (transpile + type-check diagnostics), framework assignments with architectural checks                                                                                                                   |
+| 7   | Phase 9 industry practices + Phase 10 capstone + final assessments                                                                              | CI/CD curriculum using the learner workspace, capstone brief/docs/known+unknown defects, rubric-based self-assessment for subjective parts                                                                                  |
+| 8   | Content review, accessibility/usability, reliability, docs, final verification                                                                  | full-curriculum verification run, axe sweep, cross-OS install check                                                                                                                                                         |
 
 ## 17. Risks
 
-| Risk | Mitigation |
-|------|-----------|
+| Risk                                                     | Mitigation                                                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `better-sqlite3` native build fails on a learner machine | Prebuilt binaries exist for Node LTS on Win/macOS/Linux; troubleshooting section; verified in CI on ubuntu (+ Windows from M2). |
-| Permission-model behaviour differs by OS/Node version | Sandbox denial tests run in CI; Windows job from M2; `engines` pin. |
-| Monaco bundle size / offline | Local bundle via Vite workers; lazy-load editor only on exercise steps. |
-| Content volume (10 phases) dilutes quality | Validator + content-verification tests + `review-educational-content` skill per module. |
-| Playwright browser download is large (M4) | Learner guide explains size, offers chromium-only install first. |
+| Permission-model behaviour differs by OS/Node version    | Sandbox denial tests run in CI; Windows job from M2; `engines` pin.                                                             |
+| Monaco bundle size / offline                             | Local bundle via Vite workers; lazy-load editor only on exercise steps.                                                         |
+| Content volume (10 phases) dilutes quality               | Validator + content-verification tests + `review-educational-content` skill per module.                                         |
+| Playwright browser download is large (M4)                | Learner guide explains size, offers chromium-only install first.                                                                |

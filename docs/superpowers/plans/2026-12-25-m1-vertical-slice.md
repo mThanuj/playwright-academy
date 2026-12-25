@@ -28,24 +28,25 @@
 
 ## Task Index and Execution Waves
 
-| # | Task | File | Depends on | Wave |
-|---|------|------|-----------|------|
-| 1 | Workspace, tooling, shared contracts | `m1/task-01-workspace-shared.md` | — | A |
-| 2 | Sandbox package | `m1/task-02-sandbox.md` | 1 | B |
-| 3 | Evaluation package | `m1/task-03-evaluation.md` | 1 | B |
-| 4 | Curriculum engine + fixture content | `m1/task-04-curriculum-engine.md` | 1 (tests also use 2, 3) | B |
-| 5 | Academy UI shell | `m1/task-05-academy-shell.md` | 1 | B |
-| 6 | API core + launcher | `m1/task-06-api-core.md` | 2, 3, 4 | C |
-| 7 | Getting-started module content | `m1/task-07-content.md` | 4 | C |
-| 8 | Lesson workspace UI | `m1/task-08-lesson-workspace.md` | 5 | C |
-| 9 | API grading: run, submissions, solutions, assessments | `m1/task-09-api-grading.md` | 6 | D |
-| 10 | API progression: mastery, recommendations, dashboard, learner | `m1/task-10-api-progression.md` | 6 | D |
-| 11 | Assessment, Results, Reference UI | `m1/task-11-assessment-results-ui.md` | 5, 8 | D |
-| 12 | E2E tests + CI workflow | `m1/task-12-e2e-ci.md` | all above | E |
-| 13 | Docs, CLAUDE.md, project skills | `m1/task-13-docs-skills.md` | all above (status facts) | E |
-| 14 | Final verification, GitHub repo, push, CI green | `m1/task-14-final-verification.md` | 12, 13 | F |
+| #   | Task                                                          | File                                  | Depends on               | Wave |
+| --- | ------------------------------------------------------------- | ------------------------------------- | ------------------------ | ---- |
+| 1   | Workspace, tooling, shared contracts                          | `m1/task-01-workspace-shared.md`      | —                        | A    |
+| 2   | Sandbox package                                               | `m1/task-02-sandbox.md`               | 1                        | B    |
+| 3   | Evaluation package                                            | `m1/task-03-evaluation.md`            | 1                        | B    |
+| 4   | Curriculum engine + fixture content                           | `m1/task-04-curriculum-engine.md`     | 1 (tests also use 2, 3)  | B    |
+| 5   | Academy UI shell                                              | `m1/task-05-academy-shell.md`         | 1                        | B    |
+| 6   | API core + launcher                                           | `m1/task-06-api-core.md`              | 2, 3, 4                  | C    |
+| 7   | Getting-started module content                                | `m1/task-07-content.md`               | 4                        | C    |
+| 8   | Lesson workspace UI                                           | `m1/task-08-lesson-workspace.md`      | 5                        | C    |
+| 9   | API grading: run, submissions, solutions, assessments         | `m1/task-09-api-grading.md`           | 6                        | D    |
+| 10  | API progression: mastery, recommendations, dashboard, learner | `m1/task-10-api-progression.md`       | 6                        | D    |
+| 11  | Assessment, Results, Reference UI                             | `m1/task-11-assessment-results-ui.md` | 5, 8                     | D    |
+| 12  | E2E tests + CI workflow                                       | `m1/task-12-e2e-ci.md`                | all above                | E    |
+| 13  | Docs, CLAUDE.md, project skills                               | `m1/task-13-docs-skills.md`           | all above (status facts) | E    |
+| 14  | Final verification, GitHub repo, push, CI green               | `m1/task-14-final-verification.md`    | 12, 13                   | F    |
 
 **Parallel execution protocol (maximize parallelism):**
+
 - Every task in a wave is dispatched at the same time, each implementer in its **own git worktree**
   (Agent `isolation: "worktree"`, branched from the current `main`), so half-finished code in one
   task can never break another task's lint/typecheck/tests. First step in a fresh worktree:

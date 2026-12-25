@@ -6,6 +6,7 @@ consistent errors, static SPA hosting, and the `npm start` launcher (migrations,
 graceful shutdown). Grading and progression routers are created empty and mounted for Tasks 9/10.
 
 **Files:**
+
 - Create: `apps/api/prisma.config.ts`, `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/<timestamp>_init/migration.sql` (generated)
 - Create: `apps/api/src/{config.ts,db.ts,errors.ts,app.ts,lookups.ts,progress.ts,solution-policy.ts,main.ts}`
 - Create: `apps/api/src/routes/{index.ts,curriculum.ts,lessons.ts,exercises.ts,reference.ts,grading.ts,progression.ts}`
@@ -15,18 +16,29 @@ graceful shutdown). Grading and progression routers are created empty and mounte
 - Test: `apps/api/test/{solution-policy.test.ts,core-routes.test.ts,launcher.test.ts}`
 
 **Interfaces:**
+
 - Consumes: `@academy/shared` DTO schemas; `Curriculum`, `toPublicExercise`, `resolveQuestion`,
   `loadDefaultCurriculum` from `@academy/curriculum`; `loadFixtureCurriculum` from
   `@academy/curriculum/testing` (tests); `createSandbox` from `@academy/sandbox`; `CodeRunner`.
 - Produces (Tasks 9, 10 rely on these exact names):
   ```ts
   // app.ts
-  export interface AppDeps { db: PrismaClient; curriculum: Curriculum; runner: CodeRunner; staticDir?: string;
-    now?: () => Date; random?: () => number }
+  export interface AppDeps {
+    db: PrismaClient;
+    curriculum: Curriculum;
+    runner: CodeRunner;
+    staticDir?: string;
+    now?: () => Date;
+    random?: () => number;
+  }
   export function createApp(deps: AppDeps): express.Express;
   // errors.ts
-  export class HttpError extends Error { readonly status: number; readonly code: string; readonly details?: unknown }
-  export const notFound: (what: string) => HttpError;            // 404 NOT_FOUND "We couldn't find {what}."
+  export class HttpError extends Error {
+    readonly status: number;
+    readonly code: string;
+    readonly details?: unknown;
+  }
+  export const notFound: (what: string) => HttpError; // 404 NOT_FOUND "We couldn't find {what}."
   export function parseBody<S extends z.ZodType>(schema: S, body: unknown): z.infer<S>; // 400 VALIDATION_ERROR
   export const errorMiddleware: express.ErrorRequestHandler;
   // lookups.ts
@@ -35,23 +47,50 @@ graceful shutdown). Grading and progression routers are created empty and mounte
   export function requireAssessment(c: Curriculum, id: string): CurriculumAssessment;
   // progress.ts
   export async function ensureLearner(db: PrismaClient): Promise<{ name: string; createdAt: Date }>;
-  export async function lessonProgressDto(db: PrismaClient, lessonId: string): Promise<LessonProgressDto>;
-  export async function exerciseStateDto(db: PrismaClient, c: Curriculum, exerciseId: string): Promise<ExerciseStateDto>;
-  export function quizVariantIndex(attempts: number, variantCount: number): number;  // attempts % count
+  export async function lessonProgressDto(
+    db: PrismaClient,
+    lessonId: string,
+  ): Promise<LessonProgressDto>;
+  export async function exerciseStateDto(
+    db: PrismaClient,
+    c: Curriculum,
+    exerciseId: string,
+  ): Promise<ExerciseStateDto>;
+  export function quizVariantIndex(attempts: number, variantCount: number): number; // attempts % count
   // solution-policy.ts
-  export function solutionAvailability(p: { status: ExerciseStatus; attempts: number; hintsRevealed: number; hintCount: number }): SolutionAvailability;
+  export function solutionAvailability(p: {
+    status: ExerciseStatus;
+    attempts: number;
+    hintsRevealed: number;
+    hintCount: number;
+  }): SolutionAvailability;
   // routes/grading.ts and routes/progression.ts (empty here, filled by Tasks 9 and 10)
   export function gradingRouter(deps: AppDeps): express.Router;
   export function progressionRouter(deps: AppDeps): express.Router;
   // config.ts
-  export interface AcademyConfig { host: '127.0.0.1'; port: number; dataDir: string; databaseUrl: string; staticDir: string; repoRoot: string }
+  export interface AcademyConfig {
+    host: '127.0.0.1';
+    port: number;
+    dataDir: string;
+    databaseUrl: string;
+    staticDir: string;
+    repoRoot: string;
+  }
   export function loadConfig(env?: NodeJS.ProcessEnv): AcademyConfig;
   // db.ts
   export function createPrisma(databaseUrl: string): PrismaClient;
-  export function runMigrations(databaseUrl: string): void;   // throws Error with beginner message
+  export function runMigrations(databaseUrl: string): void; // throws Error with beginner message
   // test/helpers.ts
-  export async function createTestContext(opts?: { runner?: CodeRunner; random?: () => number; now?: () => Date }):
-    Promise<{ app: express.Express; db: PrismaClient; curriculum: Curriculum; cleanup: () => Promise<void> }>;
+  export async function createTestContext(opts?: {
+    runner?: CodeRunner;
+    random?: () => number;
+    now?: () => Date;
+  }): Promise<{
+    app: express.Express;
+    db: PrismaClient;
+    curriculum: Curriculum;
+    cleanup: () => Promise<void>;
+  }>;
   export function fakeRunner(fn: (code: string) => Partial<SandboxOutcome>): CodeRunner;
   ```
 
@@ -60,6 +99,7 @@ graceful shutdown). Grading and progression routers are created empty and mounte
 - [ ] **Step 1: Prisma schema, config, migration, generate**
 
 `apps/api/prisma/schema.prisma`:
+
 ```prisma
 generator client {
   provider = "prisma-client"
@@ -130,6 +170,7 @@ model AssessmentAttempt {
 ```
 
 `apps/api/prisma.config.ts`:
+
 ```ts
 import { defineConfig } from 'prisma/config';
 
@@ -138,21 +179,26 @@ import { defineConfig } from 'prisma/config';
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: { path: 'prisma/migrations' },
-  datasource: { url: process.env.DATABASE_URL ?? `file:${import.meta.dirname}/../../data/academy.db` },
+  datasource: {
+    url: process.env.DATABASE_URL ?? `file:${import.meta.dirname}/../../data/academy.db`,
+  },
 });
 ```
 
 Change `apps/api/package.json` script to `"generate": "prisma generate"`, then run:
+
 ```bash
 npm run generate -w @academy/api
 cd apps/api && DATABASE_URL="file:$(mktemp -d)/init.db" npx prisma migrate dev --name init && cd ../..
 ```
+
 Expected: `apps/api/prisma/migrations/<timestamp>_init/migration.sql` and `migration_lock.toml` exist;
 `apps/api/src/generated/prisma/client.ts` exists. Commit the migrations folder (not `generated`).
 
 - [ ] **Step 2: Config and db**
 
 `apps/api/src/config.ts`:
+
 ```ts
 import { join, resolve } from 'node:path';
 
@@ -170,7 +216,9 @@ const repoRoot = resolve(import.meta.dirname, '../../..');
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AcademyConfig {
   const port = Number(env.ACADEMY_PORT ?? 4400);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`ACADEMY_PORT must be a whole number between 1 and 65535 (got "${env.ACADEMY_PORT}").`);
+    throw new Error(
+      `ACADEMY_PORT must be a whole number between 1 and 65535 (got "${env.ACADEMY_PORT}").`,
+    );
   }
   const dataDir = resolve(env.ACADEMY_DATA_DIR ?? join(repoRoot, 'data'));
   return {
@@ -185,6 +233,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AcademyConfig 
 ```
 
 `apps/api/src/db.ts`:
+
 ```ts
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -199,7 +248,10 @@ export function createPrisma(databaseUrl: string): PrismaClient {
 }
 
 const apiRoot = resolve(import.meta.dirname, '..');
-const prismaCli = join(dirname(createRequire(import.meta.url).resolve('prisma/package.json')), 'build/index.js');
+const prismaCli = join(
+  dirname(createRequire(import.meta.url).resolve('prisma/package.json')),
+  'build/index.js',
+);
 
 /** Applies committed migrations (prisma migrate deploy). Safe to run on every start. */
 export function runMigrations(databaseUrl: string): void {
@@ -220,6 +272,7 @@ export function runMigrations(databaseUrl: string): void {
 - [ ] **Step 3: Errors, lookups, solution policy, progress helpers**
 
 `apps/api/src/errors.ts`:
+
 ```ts
 import type { ErrorRequestHandler } from 'express';
 import type { z } from 'zod';
@@ -236,24 +289,41 @@ export class HttpError extends Error {
   }
 }
 
-export const notFound = (what: string) => new HttpError(404, 'NOT_FOUND', `We couldn't find ${what}.`);
+export const notFound = (what: string) =>
+  new HttpError(404, 'NOT_FOUND', `We couldn't find ${what}.`);
 
 export function parseBody<S extends z.ZodType>(schema: S, body: unknown): z.infer<S> {
   const parsed = schema.safeParse(body ?? {});
   if (!parsed.success) {
-    const details = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
-    throw new HttpError(400, 'VALIDATION_ERROR', details[0]?.message ?? 'The request was not valid.', details);
+    const details = parsed.error.issues.map((i) => ({
+      path: i.path.join('.'),
+      message: i.message,
+    }));
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      details[0]?.message ?? 'The request was not valid.',
+      details,
+    );
   }
   return parsed.data;
 }
 
 export const errorMiddleware: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: { code: err.code, message: err.message, ...(err.details === undefined ? {} : { details: err.details }) } });
+    res.status(err.status).json({
+      error: {
+        code: err.code,
+        message: err.message,
+        ...(err.details === undefined ? {} : { details: err.details }),
+      },
+    });
     return;
   }
   if (err && typeof err === 'object' && 'type' in err && err.type === 'entity.parse.failed') {
-    res.status(400).json({ error: { code: 'INVALID_JSON', message: 'The request body was not valid JSON.' } });
+    res
+      .status(400)
+      .json({ error: { code: 'INVALID_JSON', message: 'The request body was not valid JSON.' } });
     return;
   }
   if (err && typeof err === 'object' && 'type' in err && err.type === 'entity.too.large') {
@@ -261,11 +331,18 @@ export const errorMiddleware: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
   console.error(err);
-  res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong inside the academy. Try again; if it keeps happening, restart it.' } });
+  res.status(500).json({
+    error: {
+      code: 'INTERNAL',
+      message:
+        'Something went wrong inside the academy. Try again; if it keeps happening, restart it.',
+    },
+  });
 };
 ```
 
 `apps/api/src/lookups.ts`:
+
 ```ts
 import type { Curriculum, CurriculumAssessment, ExerciseDefinition } from '@academy/curriculum';
 import type { Lesson } from '@academy/shared';
@@ -289,20 +366,39 @@ export function requireAssessment(c: Curriculum, id: string): CurriculumAssessme
 ```
 
 `apps/api/src/solution-policy.ts`:
+
 ```ts
 import type { ExerciseStatus, SolutionAvailability } from '@academy/shared';
 
 export const SOLUTION_ATTEMPTS = 3;
 
-export function solutionAvailability(p: { status: ExerciseStatus; attempts: number; hintsRevealed: number; hintCount: number }): SolutionAvailability {
+export function solutionAvailability(p: {
+  status: ExerciseStatus;
+  attempts: number;
+  hintsRevealed: number;
+  hintCount: number;
+}): SolutionAvailability {
   if (p.status === 'passed') {
-    return { available: true, requiresConfirmation: false, reason: 'You solved this exercise, so the reference solution is unlocked.' };
+    return {
+      available: true,
+      requiresConfirmation: false,
+      reason: 'You solved this exercise, so the reference solution is unlocked.',
+    };
   }
   if (p.attempts >= SOLUTION_ATTEMPTS) {
-    return { available: true, requiresConfirmation: true, reason: `You have made ${p.attempts} attempts. The solution is available, but one more try often teaches more.` };
+    return {
+      available: true,
+      requiresConfirmation: true,
+      reason: `You have made ${p.attempts} attempts. The solution is available, but one more try often teaches more.`,
+    };
   }
   if (p.hintsRevealed >= p.hintCount) {
-    return { available: true, requiresConfirmation: true, reason: 'You have seen every hint. The solution is available, but one more try often teaches more.' };
+    return {
+      available: true,
+      requiresConfirmation: true,
+      reason:
+        'You have seen every hint. The solution is available, but one more try often teaches more.',
+    };
   }
   return {
     available: false,
@@ -313,9 +409,15 @@ export function solutionAvailability(p: { status: ExerciseStatus; attempts: numb
 ```
 
 `apps/api/src/progress.ts`:
+
 ```ts
 import type { Curriculum } from '@academy/curriculum';
-import type { ExerciseStateDto, ExerciseStatus, LessonProgressDto, LessonStatus } from '@academy/shared';
+import type {
+  ExerciseStateDto,
+  ExerciseStatus,
+  LessonProgressDto,
+  LessonStatus,
+} from '@academy/shared';
 import type { PrismaClient } from './db.ts';
 import { requireExercise } from './lookups.ts';
 import { solutionAvailability } from './solution-policy.ts';
@@ -324,7 +426,10 @@ export async function ensureLearner(db: PrismaClient) {
   return db.learner.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
 }
 
-export async function lessonProgressDto(db: PrismaClient, lessonId: string): Promise<LessonProgressDto> {
+export async function lessonProgressDto(
+  db: PrismaClient,
+  lessonId: string,
+): Promise<LessonProgressDto> {
   const row = await db.lessonProgress.findUnique({ where: { lessonId } });
   return {
     lessonId,
@@ -335,7 +440,11 @@ export async function lessonProgressDto(db: PrismaClient, lessonId: string): Pro
   };
 }
 
-export async function exerciseStateDto(db: PrismaClient, c: Curriculum, exerciseId: string): Promise<ExerciseStateDto> {
+export async function exerciseStateDto(
+  db: PrismaClient,
+  c: Curriculum,
+  exerciseId: string,
+): Promise<ExerciseStateDto> {
   const def = requireExercise(c, exerciseId);
   const row = await db.exerciseProgress.findUnique({ where: { exerciseId } });
   const status = (row?.status ?? 'not-started') as ExerciseStatus;
@@ -345,10 +454,17 @@ export async function exerciseStateDto(db: PrismaClient, c: Curriculum, exercise
     exerciseId,
     status,
     attempts,
-    hintsRevealed: def.hints.slice(0, hintsRevealed).map((markdown, index) => ({ index, markdown })),
+    hintsRevealed: def.hints
+      .slice(0, hintsRevealed)
+      .map((markdown, index) => ({ index, markdown })),
     draftCode: row?.draftCode ?? null,
     bestScore: row?.bestScore ?? null,
-    solution: solutionAvailability({ status, attempts, hintsRevealed, hintCount: def.hints.length }),
+    solution: solutionAvailability({
+      status,
+      attempts,
+      hintsRevealed,
+      hintCount: def.hints.length,
+    }),
   };
 }
 
@@ -360,12 +476,16 @@ export function quizVariantIndex(attempts: number, variantCount: number): number
 - [ ] **Step 4: Test helpers and failing tests**
 
 `apps/api/vitest.config.ts`:
+
 ```ts
 import { defineConfig } from 'vitest/config';
-export default defineConfig({ test: { name: 'api', include: ['test/**/*.test.ts'], testTimeout: 30_000, hookTimeout: 60_000 } });
+export default defineConfig({
+  test: { name: 'api', include: ['test/**/*.test.ts'], testTimeout: 30_000, hookTimeout: 60_000 },
+});
 ```
 
 `apps/api/test/helpers.ts`:
+
 ```ts
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -376,13 +496,21 @@ import type { CodeRunner, SandboxOutcome } from '@academy/shared';
 import { createApp } from '../src/app.ts';
 import { createPrisma, runMigrations } from '../src/db.ts';
 
-export async function createTestContext(opts: { runner?: CodeRunner; random?: () => number; now?: () => Date } = {}) {
+export async function createTestContext(
+  opts: { runner?: CodeRunner; random?: () => number; now?: () => Date } = {},
+) {
   const dir = await mkdtemp(join(tmpdir(), 'academy-api-'));
   const databaseUrl = `file:${join(dir, 'test.db')}`;
   runMigrations(databaseUrl);
   const db = createPrisma(databaseUrl);
   const curriculum = loadFixtureCurriculum();
-  const app = createApp({ db, curriculum, runner: opts.runner ?? createSandbox(), random: opts.random ?? (() => 0.5), now: opts.now ?? (() => new Date()) });
+  const app = createApp({
+    db,
+    curriculum,
+    runner: opts.runner ?? createSandbox(),
+    random: opts.random ?? (() => 0.5),
+    now: opts.now ?? (() => new Date()),
+  });
   return {
     app,
     db,
@@ -395,27 +523,41 @@ export async function createTestContext(opts: { runner?: CodeRunner; random?: ()
 }
 
 export function fakeRunner(fn: (code: string) => Partial<SandboxOutcome>): CodeRunner {
-  return { run: async (code) => ({ kind: 'ok', logs: [], durationMs: 1, truncated: false, ...fn(code) }) };
+  return {
+    run: async (code) => ({ kind: 'ok', logs: [], durationMs: 1, truncated: false, ...fn(code) }),
+  };
 }
 ```
 
 `apps/api/test/solution-policy.test.ts`:
+
 ```ts
 import { describe, expect, it } from 'vitest';
 import { solutionAvailability } from '../src/solution-policy.ts';
 
 describe('solutionAvailability', () => {
   it('unlocks without confirmation after passing', () => {
-    expect(solutionAvailability({ status: 'passed', attempts: 1, hintsRevealed: 0, hintCount: 2 })).toMatchObject({ available: true, requiresConfirmation: false });
+    expect(
+      solutionAvailability({ status: 'passed', attempts: 1, hintsRevealed: 0, hintCount: 2 }),
+    ).toMatchObject({ available: true, requiresConfirmation: false });
   });
   it('unlocks with confirmation after 3 attempts', () => {
-    expect(solutionAvailability({ status: 'attempted', attempts: 3, hintsRevealed: 0, hintCount: 2 })).toMatchObject({ available: true, requiresConfirmation: true });
+    expect(
+      solutionAvailability({ status: 'attempted', attempts: 3, hintsRevealed: 0, hintCount: 2 }),
+    ).toMatchObject({ available: true, requiresConfirmation: true });
   });
   it('unlocks with confirmation after all hints', () => {
-    expect(solutionAvailability({ status: 'attempted', attempts: 1, hintsRevealed: 2, hintCount: 2 })).toMatchObject({ available: true, requiresConfirmation: true });
+    expect(
+      solutionAvailability({ status: 'attempted', attempts: 1, hintsRevealed: 2, hintCount: 2 }),
+    ).toMatchObject({ available: true, requiresConfirmation: true });
   });
   it('stays locked otherwise and explains progress toward unlocking', () => {
-    const r = solutionAvailability({ status: 'attempted', attempts: 1, hintsRevealed: 1, hintCount: 2 });
+    const r = solutionAvailability({
+      status: 'attempted',
+      attempts: 1,
+      hintsRevealed: 1,
+      hintCount: 2,
+    });
     expect(r.available).toBe(false);
     expect(r.reason).toContain('1/3');
     expect(r.reason).toContain('1/2');
@@ -424,10 +566,15 @@ describe('solutionAvailability', () => {
 ```
 
 `apps/api/test/core-routes.test.ts`:
+
 ```ts
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CurriculumResponseSchema, ExerciseResponseSchema, LessonResponseSchema } from '@academy/shared';
+import {
+  CurriculumResponseSchema,
+  ExerciseResponseSchema,
+  LessonResponseSchema,
+} from '@academy/shared';
 import { createTestContext } from './helpers.ts';
 
 let ctx: Awaited<ReturnType<typeof createTestContext>>;
@@ -446,7 +593,11 @@ describe('health and errors', () => {
     expect(r.body.error.code).toBe('NOT_FOUND');
   });
   it('rejects invalid JSON with a readable message', async () => {
-    const r = await request(ctx.app).post('/api/lessons/fx-lesson-a/progress').set('content-type', 'application/json').send('{bad').expect(400);
+    const r = await request(ctx.app)
+      .post('/api/lessons/fx-lesson-a/progress')
+      .set('content-type', 'application/json')
+      .send('{bad')
+      .expect(400);
     expect(r.body.error.code).toBe('INVALID_JSON');
   });
 });
@@ -460,7 +611,13 @@ describe('curriculum', () => {
       ['fx-lesson-a', 'not-started'],
       ['fx-lesson-b', 'not-started'],
     ]);
-    expect(m1!.assessment).toEqual({ id: 'fx-assessment-1', title: 'Fixture assessment', passPercent: 70, bestPercent: null, passed: false });
+    expect(m1!.assessment).toEqual({
+      id: 'fx-assessment-1',
+      title: 'Fixture assessment',
+      passPercent: 70,
+      bestPercent: null,
+      passed: false,
+    });
     expect(m2!.unmetPrerequisites).toEqual([{ id: 'fx-module-1', title: 'Fixture module 1' }]);
   });
 });
@@ -482,19 +639,37 @@ describe('lessons and progress', () => {
   });
 
   it('records start, steps, time, and completion; never downgrades completion', async () => {
-    await request(ctx.app).post('/api/lessons/fx-lesson-a/progress').send({ status: 'in-progress', lastStepIndex: 1, timeSpentDeltaSec: 30 }).expect(200);
-    await request(ctx.app).post('/api/lessons/fx-lesson-a/progress').send({ timeSpentDeltaSec: 20, lastStepIndex: 99 }).expect(200);
-    const done = await request(ctx.app).post('/api/lessons/fx-lesson-a/progress').send({ status: 'completed' }).expect(200);
+    await request(ctx.app)
+      .post('/api/lessons/fx-lesson-a/progress')
+      .send({ status: 'in-progress', lastStepIndex: 1, timeSpentDeltaSec: 30 })
+      .expect(200);
+    await request(ctx.app)
+      .post('/api/lessons/fx-lesson-a/progress')
+      .send({ timeSpentDeltaSec: 20, lastStepIndex: 99 })
+      .expect(200);
+    const done = await request(ctx.app)
+      .post('/api/lessons/fx-lesson-a/progress')
+      .send({ status: 'completed' })
+      .expect(200);
     expect(done.body).toMatchObject({ status: 'completed', lastStepIndex: 1, timeSpentSec: 50 });
     expect(done.body.completedAt).toEqual(expect.any(String));
-    const again = await request(ctx.app).post('/api/lessons/fx-lesson-a/progress').send({ status: 'in-progress' }).expect(200);
+    const again = await request(ctx.app)
+      .post('/api/lessons/fx-lesson-a/progress')
+      .send({ status: 'in-progress' })
+      .expect(200);
     expect(again.body.status).toBe('completed');
   });
 
   it('clamps lastStepIndex to the last step and rejects bad deltas', async () => {
-    const r = await request(ctx.app).post('/api/lessons/fx-lesson-c/progress').send({ lastStepIndex: 50 }).expect(200);
+    const r = await request(ctx.app)
+      .post('/api/lessons/fx-lesson-c/progress')
+      .send({ lastStepIndex: 50 })
+      .expect(200);
     expect(r.body.lastStepIndex).toBe(0);
-    await request(ctx.app).post('/api/lessons/fx-lesson-c/progress').send({ timeSpentDeltaSec: 61 }).expect(400);
+    await request(ctx.app)
+      .post('/api/lessons/fx-lesson-c/progress')
+      .send({ timeSpentDeltaSec: 61 })
+      .expect(400);
   });
 });
 
@@ -503,7 +678,12 @@ describe('exercises', () => {
     const r = await request(ctx.app).get('/api/exercises/fx-js-hello').expect(200);
     const body = ExerciseResponseSchema.parse(r.body);
     expect(body.questions).toEqual([]);
-    expect(body.state).toMatchObject({ status: 'not-started', attempts: 0, hintsRevealed: [], draftCode: null });
+    expect(body.state).toMatchObject({
+      status: 'not-started',
+      attempts: 0,
+      hintsRevealed: [],
+      draftCode: null,
+    });
     expect(body.state.solution.available).toBe(false);
   });
 
@@ -519,27 +699,48 @@ describe('exercises', () => {
   });
 
   it('saves drafts', async () => {
-    await request(ctx.app).put('/api/exercises/fx-js-hello/draft').send({ code: 'console.log("draft")' }).expect(200);
+    await request(ctx.app)
+      .put('/api/exercises/fx-js-hello/draft')
+      .send({ code: 'console.log("draft")' })
+      .expect(200);
     const r = await request(ctx.app).get('/api/exercises/fx-js-hello').expect(200);
     expect(r.body.state.draftCode).toBe('console.log("draft")');
   });
 
   it('reveals hints one at a time, then refuses, then unlocks the solution with confirmation', async () => {
-    const h1 = await request(ctx.app).post('/api/exercises/fx-js-hello/hints/next').send({}).expect(200);
-    expect(h1.body).toEqual({ hint: { index: 0, markdown: 'Use console.log.' }, hintsRevealed: 1, hintCount: 2 });
-    const h2 = await request(ctx.app).post('/api/exercises/fx-js-hello/hints/next').send({}).expect(200);
+    const h1 = await request(ctx.app)
+      .post('/api/exercises/fx-js-hello/hints/next')
+      .send({})
+      .expect(200);
+    expect(h1.body).toEqual({
+      hint: { index: 0, markdown: 'Use console.log.' },
+      hintsRevealed: 1,
+      hintCount: 2,
+    });
+    const h2 = await request(ctx.app)
+      .post('/api/exercises/fx-js-hello/hints/next')
+      .send({})
+      .expect(200);
     expect(h2.body.hint.index).toBe(1);
-    const none = await request(ctx.app).post('/api/exercises/fx-js-hello/hints/next').send({}).expect(409);
+    const none = await request(ctx.app)
+      .post('/api/exercises/fx-js-hello/hints/next')
+      .send({})
+      .expect(409);
     expect(none.body.error.code).toBe('NO_MORE_HINTS');
     const state = await request(ctx.app).get('/api/exercises/fx-js-hello').expect(200);
-    expect(state.body.state.solution).toMatchObject({ available: true, requiresConfirmation: true });
+    expect(state.body.state.solution).toMatchObject({
+      available: true,
+      requiresConfirmation: true,
+    });
   });
 });
 
 describe('reference', () => {
   it('lists and returns pages', async () => {
     const list = await request(ctx.app).get('/api/reference').expect(200);
-    expect(list.body.pages).toEqual([{ slug: 'fx-reference', title: 'Fixture reference', summary: 'Reference used by tests.' }]);
+    expect(list.body.pages).toEqual([
+      { slug: 'fx-reference', title: 'Fixture reference', summary: 'Reference used by tests.' },
+    ]);
     const page = await request(ctx.app).get('/api/reference/fx-reference').expect(200);
     expect(page.body.page.markdown).toContain('Reference text.');
     await request(ctx.app).get('/api/reference/nope').expect(404);
@@ -549,7 +750,11 @@ describe('reference', () => {
 describe('persistence across app instances', () => {
   it('keeps progress when a new app is created on the same database', async () => {
     const { createApp } = await import('../src/app.ts');
-    const app2 = createApp({ db: ctx.db, curriculum: ctx.curriculum, runner: { run: async () => ({ kind: 'ok', logs: [], durationMs: 0, truncated: false }) } });
+    const app2 = createApp({
+      db: ctx.db,
+      curriculum: ctx.curriculum,
+      runner: { run: async () => ({ kind: 'ok', logs: [], durationMs: 0, truncated: false }) },
+    });
     const r = await request(app2).get('/api/lessons/fx-lesson-a').expect(200);
     expect(r.body.progress.status).toBe('completed');
   });
@@ -557,6 +762,7 @@ describe('persistence across app instances', () => {
 ```
 
 `apps/api/test/launcher.test.ts` (real process: `main.ts` with a temp data dir):
+
 ```ts
 import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -570,7 +776,10 @@ const dirs: string[] = [];
 afterAll(async () => Promise.all(dirs.map((d) => rm(d, { recursive: true, force: true }))));
 
 function start(port: number, dataDir: string) {
-  const child = spawn(process.execPath, [main], { env: { ...process.env, ACADEMY_PORT: String(port), ACADEMY_DATA_DIR: dataDir }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [main], {
+    env: { ...process.env, ACADEMY_PORT: String(port), ACADEMY_DATA_DIR: dataDir },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   let output = '';
   child.stdout.on('data', (d) => (output += d));
   child.stderr.on('data', (d) => (output += d));
@@ -618,6 +827,7 @@ Run: `npx vitest run --project api` → Expected: FAIL (app/routes missing).
 - [ ] **Step 5: App and routes**
 
 `apps/api/src/app.ts`:
+
 ```ts
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -653,6 +863,7 @@ export function createApp(deps: AppDeps): express.Express {
 ```
 
 `apps/api/src/routes/index.ts`:
+
 ```ts
 import { Router } from 'express';
 import type { AppDeps } from '../app.ts';
@@ -679,6 +890,7 @@ export function apiRouter(deps: AppDeps): Router {
 ```
 
 `apps/api/src/routes/grading.ts` and `apps/api/src/routes/progression.ts` (Tasks 9/10 fill them):
+
 ```ts
 import { Router } from 'express';
 import type { AppDeps } from '../app.ts';
@@ -687,9 +899,11 @@ export function gradingRouter(_deps: AppDeps): Router {
   return Router();
 }
 ```
+
 (and `progressionRouter` likewise).
 
 `apps/api/src/routes/curriculum.ts` behaviour:
+
 - `GET /curriculum`: load all `LessonProgress` rows and all submitted `AssessmentAttempt` rows once.
   For each phase (in order) → its modules (in path order) → map to
   `{ ...moduleSummary, status, lessons: [{ id, order, title, summary, estimatedMinutes, status }], assessment, unmetPrerequisites }`.
@@ -700,6 +914,7 @@ export function gradingRouter(_deps: AppDeps): Router {
   Response validated by `CurriculumResponseSchema.parse` before sending (catches contract drift in tests).
 
 `apps/api/src/routes/lessons.ts` behaviour:
+
 - `GET /lessons/:lessonId` → `LessonResponse`: `lesson` (full, from curriculum), `module {id,title}`,
   `progress` (`lessonProgressDto`), `exercises`: `toPublicExercise` of every exercise embedded in the
   lesson's steps (in order of appearance, unique), `unmetPrerequisites` (as above for the lesson's
@@ -711,6 +926,7 @@ export function gradingRouter(_deps: AppDeps): Router {
   Completed is never downgraded. Response: `lessonProgressDto`.
 
 `apps/api/src/routes/exercises.ts` behaviour:
+
 - `GET /exercises/:exerciseId` → `{ exercise: toPublicExercise(def), questions, state }` where
   `questions` is `[]` for js-code and, for quizzes, `resolveQuestion(q, quizVariantIndex(state.attempts, q.variants.length))`
   for each question id in order.
@@ -720,6 +936,7 @@ export function gradingRouter(_deps: AppDeps): Router {
   `{ hint: { index, markdown }, hintsRevealed, hintCount }`.
 
 `apps/api/src/routes/reference.ts`:
+
 - `GET /reference` → `{ pages: [{ slug, title, summary }] }` in content order.
 - `GET /reference/:slug` → `{ page }` or 404 `a reference page called "{slug}"`.
 
@@ -730,6 +947,7 @@ upsert); reads don't need it.
 - [ ] **Step 6: Launcher and dev script**
 
 `apps/api/src/main.ts`:
+
 ```ts
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -772,13 +990,22 @@ const db = createPrisma(cfg.databaseUrl);
 await ensureLearner(db);
 const dev = process.env.ACADEMY_DEV === '1';
 if (!dev && !existsSync(join(cfg.staticDir, 'index.html'))) {
-  console.warn('! The academy website has not been built yet. Run "npm start" (it builds first) or "npm run build".');
+  console.warn(
+    '! The academy website has not been built yet. Run "npm start" (it builds first) or "npm run build".',
+  );
 }
-const app = createApp({ db, curriculum: curriculum!, runner: createSandbox(), staticDir: dev ? undefined : cfg.staticDir });
+const app = createApp({
+  db,
+  curriculum: curriculum!,
+  runner: createSandbox(),
+  staticDir: dev ? undefined : cfg.staticDir,
+});
 const server = app.listen(cfg.port, cfg.host);
 
 server.on('listening', () => {
-  console.log(`\nPlaywright Academy is running.\n\n  Open: http://${cfg.host}:${cfg.port}\n  Progress is saved in: ${cfg.dataDir}\n\nPress Ctrl+C to stop.\n`);
+  console.log(
+    `\nPlaywright Academy is running.\n\n  Open: http://${cfg.host}:${cfg.port}\n  Progress is saved in: ${cfg.dataDir}\n\nPress Ctrl+C to stop.\n`,
+  );
 });
 server.on('error', (err: NodeJS.ErrnoException) => {
   if (err.code === 'EADDRINUSE') {
@@ -802,17 +1029,25 @@ const shutdown = () => {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 ```
+
 (Until Task 7 lands, the default curriculum is empty; the launcher must still start.)
 
 `scripts/dev.mjs`:
+
 ```js
 // Development: API (auto-restart on change) + Vite dev server with /api proxy.
 import { spawn } from 'node:child_process';
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const children = [
-  spawn(process.execPath, ['--watch', 'apps/api/src/main.ts'], { stdio: 'inherit', env: { ...process.env, ACADEMY_DEV: '1' } }),
-  spawn(npm, ['run', 'dev', '-w', '@academy/academy'], { stdio: 'inherit', shell: process.platform === 'win32' }),
+  spawn(process.execPath, ['--watch', 'apps/api/src/main.ts'], {
+    stdio: 'inherit',
+    env: { ...process.env, ACADEMY_DEV: '1' },
+  }),
+  spawn(npm, ['run', 'dev', '-w', '@academy/academy'], {
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  }),
 ];
 console.log('\nDev servers starting: UI http://127.0.0.1:5173 (API on :4400)\n');
 const stop = () => {

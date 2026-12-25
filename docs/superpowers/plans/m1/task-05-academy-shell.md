@@ -12,6 +12,7 @@ visible focus rings; generous line height (1.6) and max line length ~72ch for le
 Do not imitate Playwright's or any product's branding.
 
 **Files:**
+
 - Create: `apps/academy/{index.html,vite.config.ts,vitest.config.ts}`
 - Create: `apps/academy/src/{main.tsx,router.tsx,styles.css}`
 - Create: `apps/academy/src/api/{client.ts,useApi.ts}`
@@ -21,6 +22,7 @@ Do not imitate Playwright's or any product's branding.
 - Test: `apps/academy/test/{client.test.ts,theme.test.ts}`
 
 **Interfaces:**
+
 - Consumes: response/request schemas + types from `@academy/shared` (Task 1). Endpoints (built by
   Tasks 6, 9, 10): see the `api` object below; paths are authoritative.
 - Produces (used by Tasks 8 and 11):
@@ -63,6 +65,7 @@ Do not imitate Playwright's or any product's branding.
 - [ ] **Step 1: Build config and entry**
 
 `apps/academy/vite.config.ts`:
+
 ```ts
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -76,12 +79,16 @@ export default defineConfig({
 ```
 
 `apps/academy/vitest.config.ts`:
+
 ```ts
 import { defineConfig } from 'vitest/config';
-export default defineConfig({ test: { name: 'academy', include: ['test/**/*.test.ts'], environment: 'node' } });
+export default defineConfig({
+  test: { name: 'academy', include: ['test/**/*.test.ts'], environment: 'node' },
+});
 ```
 
 `apps/academy/index.html`:
+
 ```html
 <!doctype html>
 <html lang="en">
@@ -93,7 +100,9 @@ export default defineConfig({ test: { name: 'academy', include: ['test/**/*.test
       // Apply the saved theme before first paint to avoid a flash.
       (function () {
         var pref = localStorage.getItem('academy-theme') || 'system';
-        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var dark =
+          pref === 'dark' ||
+          (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) document.documentElement.classList.add('dark');
       })();
     </script>
@@ -106,16 +115,19 @@ export default defineConfig({ test: { name: 'academy', include: ['test/**/*.test
 ```
 
 `apps/academy/src/styles.css` must start with:
+
 ```css
 @import 'tailwindcss';
 @custom-variant dark (&:where(.dark, .dark *));
 ```
+
 followed by `@theme` tokens chosen with the frontend-design skill (colours for surface, text,
 muted text, border, accent, success, warning, danger in light and dark), base styles for
 `:focus-visible` (2px accent outline, 2px offset), and `.prose-academy` styles for rendered Markdown
 (headings, lists, inline code, code blocks with horizontal scroll, tables, blockquotes).
 
 `apps/academy/src/main.tsx`:
+
 ```tsx
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -131,6 +143,7 @@ createRoot(document.getElementById('root')!).render(
 ```
 
 `apps/academy/src/router.tsx`:
+
 ```tsx
 import { createBrowserRouter } from 'react-router';
 import { Layout } from './components/Layout.tsx';
@@ -155,6 +168,7 @@ export const router = createBrowserRouter([
 ```
 
 `apps/academy/src/pages/PlaceholderRoutes.tsx`:
+
 ```tsx
 import type { RouteObject } from 'react-router';
 import { assessmentRoutes } from './assessment/routes.tsx';
@@ -162,7 +176,9 @@ import { lessonRoutes } from './lesson/routes.tsx';
 
 export const extraRoutes: RouteObject[] = [...lessonRoutes, ...assessmentRoutes];
 ```
+
 `apps/academy/src/pages/lesson/routes.tsx` and `apps/academy/src/pages/assessment/routes.tsx`:
+
 ```tsx
 import type { RouteObject } from 'react-router';
 export const lessonRoutes: RouteObject[] = []; // (assessmentRoutes in the other file)
@@ -171,6 +187,7 @@ export const lessonRoutes: RouteObject[] = []; // (assessmentRoutes in the other
 - [ ] **Step 2: Write failing client and theme tests**
 
 `apps/academy/test/client.test.ts`:
+
 ```ts
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '../src/api/client.ts';
@@ -178,7 +195,16 @@ import { ApiError, api } from '../src/api/client.ts';
 afterEach(() => vi.unstubAllGlobals());
 
 const respond = (status: number, body: unknown) =>
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        }),
+    ),
+  );
 
 describe('api client', () => {
   it('parses a valid response', async () => {
@@ -187,21 +213,45 @@ describe('api client', () => {
   });
 
   it('sends JSON bodies to the right path and method', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ lessonId: 'l', status: 'in-progress', lastStepIndex: 1, timeSpentSec: 0, completedAt: null }), { status: 200 }));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            lessonId: 'l',
+            status: 'in-progress',
+            lastStepIndex: 1,
+            timeSpentSec: 0,
+            completedAt: null,
+          }),
+          { status: 200 },
+        ),
+    );
     vi.stubGlobal('fetch', fetchMock);
     await api.updateLessonProgress('l', { lastStepIndex: 1 });
-    expect(fetchMock).toHaveBeenCalledWith('/api/lessons/l/progress', expect.objectContaining({ method: 'POST', body: '{"lastStepIndex":1}' }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/lessons/l/progress',
+      expect.objectContaining({ method: 'POST', body: '{"lastStepIndex":1}' }),
+    );
   });
 
   it('turns the error envelope into ApiError', async () => {
     respond(404, { error: { code: 'NOT_FOUND', message: "We couldn't find that lesson." } });
     const err = await api.lesson('nope').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
-    expect(err).toMatchObject({ status: 404, code: 'NOT_FOUND', message: "We couldn't find that lesson." });
+    expect(err).toMatchObject({
+      status: 404,
+      code: 'NOT_FOUND',
+      message: "We couldn't find that lesson.",
+    });
   });
 
   it('explains a network failure in beginner terms', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
     const err = (await api.health().catch((e: unknown) => e)) as ApiError;
     expect(err.code).toBe('NETWORK');
     expect(err.message).toMatch(/npm start/);
@@ -216,6 +266,7 @@ describe('api client', () => {
 ```
 
 `apps/academy/test/theme.test.ts`:
+
 ```ts
 import { describe, expect, it } from 'vitest';
 import { resolveTheme } from '../src/theme/theme.ts';
@@ -238,6 +289,7 @@ Run: `npx vitest run --project academy` → Expected: FAIL (modules missing).
 - [ ] **Step 3: API client**
 
 `apps/academy/src/api/client.ts`:
+
 ```ts
 import {
   ApiErrorSchema,
@@ -280,7 +332,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request<S extends z.ZodType>(schema: S, path: string, init: { method?: string; body?: unknown } = {}): Promise<z.infer<S>> {
+async function request<S extends z.ZodType>(
+  schema: S,
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+): Promise<z.infer<S>> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -289,16 +345,35 @@ async function request<S extends z.ZodType>(schema: S, path: string, init: { met
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {
-    throw new ApiError(0, 'NETWORK', "Can't reach the academy server. Is `npm start` still running in your terminal?");
+    throw new ApiError(
+      0,
+      'NETWORK',
+      "Can't reach the academy server. Is `npm start` still running in your terminal?",
+    );
   }
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const parsed = ApiErrorSchema.safeParse(body);
-    if (parsed.success) throw new ApiError(res.status, parsed.data.error.code, parsed.data.error.message, parsed.data.error.details);
-    throw new ApiError(res.status, 'UNKNOWN', `The academy server answered with status ${res.status}.`);
+    if (parsed.success)
+      throw new ApiError(
+        res.status,
+        parsed.data.error.code,
+        parsed.data.error.message,
+        parsed.data.error.details,
+      );
+    throw new ApiError(
+      res.status,
+      'UNKNOWN',
+      `The academy server answered with status ${res.status}.`,
+    );
   }
   const parsed = schema.safeParse(body);
-  if (!parsed.success) throw new ApiError(res.status, 'BAD_RESPONSE', 'The academy server sent an unexpected answer. Try reloading the page.');
+  if (!parsed.success)
+    throw new ApiError(
+      res.status,
+      'BAD_RESPONSE',
+      'The academy server sent an unexpected answer. Try reloading the page.',
+    );
   return parsed.data;
 }
 
@@ -309,13 +384,27 @@ export const api = {
   health: () => request(HealthResponseSchema, '/health'),
   curriculum: () => request(CurriculumResponseSchema, '/curriculum'),
   lesson: (id: string) => request(LessonResponseSchema, `/lessons/${enc(id)}`),
-  updateLessonProgress: (id: string, body: LessonProgressUpdate) => request(LessonProgressDtoSchema, `/lessons/${enc(id)}/progress`, { method: 'POST', body }),
+  updateLessonProgress: (id: string, body: LessonProgressUpdate) =>
+    request(LessonProgressDtoSchema, `/lessons/${enc(id)}/progress`, { method: 'POST', body }),
   exercise: (id: string) => request(ExerciseResponseSchema, `/exercises/${enc(id)}`),
-  saveDraft: (id: string, code: string) => request(ExerciseStateDtoSchema, `/exercises/${enc(id)}/draft`, { method: 'PUT', body: { code } }),
-  nextHint: (id: string) => request(HintResponseSchema, `/exercises/${enc(id)}/hints/next`, { method: 'POST', body: {} }),
+  saveDraft: (id: string, code: string) =>
+    request(ExerciseStateDtoSchema, `/exercises/${enc(id)}/draft`, {
+      method: 'PUT',
+      body: { code },
+    }),
+  nextHint: (id: string) =>
+    request(HintResponseSchema, `/exercises/${enc(id)}/hints/next`, { method: 'POST', body: {} }),
   run: (code: string) => request(RunResponseSchema, '/run', { method: 'POST', body: { code } }),
-  submit: (id: string, body: SubmissionRequest) => request(SubmissionResponseSchema, `/exercises/${enc(id)}/submissions`, { method: 'POST', body }),
-  solution: (id: string, confirm: boolean) => request(SolutionResponseSchema, `/exercises/${enc(id)}/solution${confirm ? '?confirm=true' : ''}`),
+  submit: (id: string, body: SubmissionRequest) =>
+    request(SubmissionResponseSchema, `/exercises/${enc(id)}/submissions`, {
+      method: 'POST',
+      body,
+    }),
+  solution: (id: string, confirm: boolean) =>
+    request(
+      SolutionResponseSchema,
+      `/exercises/${enc(id)}/solution${confirm ? '?confirm=true' : ''}`,
+    ),
   submissions: (params: { exerciseId?: string; limit?: number } = {}) => {
     const q = new URLSearchParams();
     if (params.exerciseId) q.set('exerciseId', params.exerciseId);
@@ -325,21 +414,32 @@ export const api = {
   },
   submission: (id: string) => request(SubmissionDetailResponseSchema, `/submissions/${enc(id)}`),
   assessment: (id: string) => request(AssessmentResponseSchema, `/assessments/${enc(id)}`),
-  startAssessment: (id: string) => request(AssessmentStartResponseSchema, `/assessments/${enc(id)}/attempts`, { method: 'POST', body: {} }),
+  startAssessment: (id: string) =>
+    request(AssessmentStartResponseSchema, `/assessments/${enc(id)}/attempts`, {
+      method: 'POST',
+      body: {},
+    }),
   submitAssessment: (attemptId: string, body: AssessmentSubmitRequest) =>
-    request(AssessmentResultResponseSchema, `/assessments/attempts/${enc(attemptId)}/submit`, { method: 'POST', body }),
+    request(AssessmentResultResponseSchema, `/assessments/attempts/${enc(attemptId)}/submit`, {
+      method: 'POST',
+      body,
+    }),
   assessmentAttempts: () => request(AssessmentAttemptListResponseSchema, '/assessment-attempts'),
-  assessmentAttempt: (attemptId: string) => request(AssessmentResultResponseSchema, `/assessments/attempts/${enc(attemptId)}`),
+  assessmentAttempt: (attemptId: string) =>
+    request(AssessmentResultResponseSchema, `/assessments/attempts/${enc(attemptId)}`),
   dashboard: () => request(DashboardResponseSchema, '/dashboard'),
   learner: () => request(LearnerResponseSchema, '/learner'),
-  updateLearner: (name: string) => request(LearnerResponseSchema, '/learner', { method: 'PATCH', body: { name } }),
-  resetLearner: () => request(OkSchema, '/learner/reset', { method: 'POST', body: { confirm: 'RESET' } }),
+  updateLearner: (name: string) =>
+    request(LearnerResponseSchema, '/learner', { method: 'PATCH', body: { name } }),
+  resetLearner: () =>
+    request(OkSchema, '/learner/reset', { method: 'POST', body: { confirm: 'RESET' } }),
   referenceList: () => request(ReferenceListResponseSchema, '/reference'),
   referencePage: (slug: string) => request(ReferencePageResponseSchema, `/reference/${enc(slug)}`),
 };
 ```
 
 `apps/academy/src/api/useApi.ts`:
+
 ```ts
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from './client.ts';
@@ -378,6 +478,7 @@ export function useApi<T>(load: () => Promise<T>, deps: readonly unknown[]) {
 - [ ] **Step 4: Theme**
 
 `apps/academy/src/theme/theme.ts`:
+
 ```ts
 import { useCallback, useEffect, useState } from 'react';
 
@@ -423,6 +524,7 @@ export function useTheme() {
   return { preference, resolved, setPreference };
 }
 ```
+
 Components that need the resolved theme (Monaco in Task 8) listen to `academy-theme-change` or read
 `document.documentElement.classList.contains('dark')`.
 
@@ -433,10 +535,11 @@ on wide screens. Settings page has the full radio group.
 - [ ] **Step 5: Shared components and layout**
 
 Requirements (implement with Tailwind; names and props from Interfaces):
+
 - `Layout`: first focusable element is a skip link "Skip to main content" → `#main`; `<header>` with
   site name "Playwright Academy" (link to `/`), `<nav aria-label="Main">` with the five links
   (use `NavLink`, active link gets `aria-current="page"` automatically), ThemeToggle; `<main id="main"
-  tabIndex={-1}>` rendering `<Outlet />`; on route change move focus to `#main` and update
+tabIndex={-1}>` rendering `<Outlet />`; on route change move focus to `#main` and update
   `document.title` is done by each page via `PageHeader` (`useEffect` sets `${title} · Playwright Academy`).
   Below 768px the nav collapses behind a "Menu" button with `aria-expanded` and `aria-controls`.
   Footer line: "Runs entirely on your computer. Your progress is saved in the data folder."
@@ -460,7 +563,7 @@ Requirements (implement with Tailwind; names and props from Interfaces):
      "{lessonsCompleted} of {lessonsTotal} lessons · {exercisesPassed} of {exercisesTotal} exercises passed".
   2. "Continue learning": if `continueLesson`, a primary link styled as a button with accessible
      name `Continue: {title}` → `/lessons/{lessonId}`, showing module title; else "You have completed
-     every lesson. Review any lesson from the Curriculum." 
+     every lesson. Review any lesson from the Curriculum."
   3. "Recommended next": list of `recommendations` (title link + reason). Link targets: lesson →
      `/lessons/{id}`; exercise → `/lessons/{lessonId}`; module → `/curriculum#{id}`; reference →
      `/reference/{id}`. Empty: "Recommendations appear after you start practising."

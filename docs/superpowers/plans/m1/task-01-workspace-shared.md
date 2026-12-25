@@ -4,6 +4,7 @@
 commands green, and `@academy/shared` holding all cross-package zod contracts with tests.
 
 **Files:**
+
 - Create: `package.json`, `.nvmrc`, `.editorconfig`, `.prettierrc.json`, `.prettierignore`,
   `eslint.config.js`, `tsconfig.base.json`, `vitest.config.ts`
 - Create: `packages/shared/{package.json,tsconfig.json}`, `packages/shared/src/{index.ts,ids.ts,registry.ts,content.ts,grading.ts,sandbox.ts,evaluation.ts,api.ts}`
@@ -15,6 +16,7 @@ commands green, and `@academy/shared` holding all cross-package zod contracts wi
 - Modify: `.gitignore` (add `apps/api/src/generated/`)
 
 **Interfaces:**
+
 - Consumes: nothing.
 - Produces: every schema/type below, imported by later tasks as `import { X } from '@academy/shared'`.
 
@@ -23,6 +25,7 @@ commands green, and `@academy/shared` holding all cross-package zod contracts wi
 - [ ] **Step 1: Root manifest and tooling files**
 
 `package.json`:
+
 ```json
 {
   "name": "playwright-academy",
@@ -68,6 +71,7 @@ commands green, and `@academy/shared` holding all cross-package zod contracts wi
 `.nvmrc`: `26`
 
 `.editorconfig`:
+
 ```ini
 root = true
 [*]
@@ -82,11 +86,13 @@ trim_trailing_whitespace = false
 ```
 
 `.prettierrc.json`:
+
 ```json
 { "singleQuote": true, "printWidth": 100, "trailingComma": "all" }
 ```
 
 `.prettierignore`:
+
 ```
 node_modules
 dist
@@ -100,6 +106,7 @@ package-lock.json
 ```
 
 `tsconfig.base.json`:
+
 ```json
 {
   "compilerOptions": {
@@ -123,6 +130,7 @@ package-lock.json
 ```
 
 `eslint.config.js`:
+
 ```js
 import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
@@ -147,7 +155,10 @@ export default defineConfig(
   {
     languageOptions: { globals: { ...globals.node } },
     rules: {
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
     },
   },
   {
@@ -162,14 +173,28 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: ['@academy/api*', '@academy/sandbox*', '@academy/evaluation*', '@academy/curriculum*'] },
+        {
+          patterns: [
+            '@academy/api*',
+            '@academy/sandbox*',
+            '@academy/evaluation*',
+            '@academy/curriculum*',
+          ],
+        },
       ],
     },
   },
   {
-    files: ['packages/shared/src/**/*.ts', 'packages/evaluation/src/**/*.ts', 'packages/sandbox/src/**/*.{ts,mjs}'],
+    files: [
+      'packages/shared/src/**/*.ts',
+      'packages/evaluation/src/**/*.ts',
+      'packages/sandbox/src/**/*.{ts,mjs}',
+    ],
     rules: {
-      'no-restricted-imports': ['error', { patterns: ['@academy/api*', '@academy/curriculum*', '@academy/academy*'] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: ['@academy/api*', '@academy/curriculum*', '@academy/academy*'] },
+      ],
     },
   },
   prettier,
@@ -177,6 +202,7 @@ export default defineConfig(
 ```
 
 `vitest.config.ts`:
+
 ```ts
 import { defineConfig } from 'vitest/config';
 
@@ -189,6 +215,7 @@ export default defineConfig({
 
 Each workspace that has tests gets its own `vitest.config.ts` (created by the task that adds tests);
 for this task create `packages/shared/vitest.config.ts`:
+
 ```ts
 import { defineConfig } from 'vitest/config';
 export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.ts'] } });
@@ -197,6 +224,7 @@ export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.
 - [ ] **Step 2: Workspace manifests (all M1 dependencies installed now)**
 
 `packages/shared/package.json`:
+
 ```json
 {
   "name": "@academy/shared",
@@ -210,6 +238,7 @@ export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.
 ```
 
 `packages/sandbox/package.json`:
+
 ```json
 {
   "name": "@academy/sandbox",
@@ -223,6 +252,7 @@ export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.
 ```
 
 `packages/evaluation/package.json`:
+
 ```json
 {
   "name": "@academy/evaluation",
@@ -236,6 +266,7 @@ export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.
 ```
 
 `packages/curriculum/package.json`:
+
 ```json
 {
   "name": "@academy/curriculum",
@@ -249,6 +280,7 @@ export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.
 ```
 
 `apps/api/package.json`:
+
 ```json
 {
   "name": "@academy/api",
@@ -279,9 +311,11 @@ export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.
   }
 }
 ```
+
 (`prisma` is a runtime dependency because `main.ts` runs `prisma migrate deploy` on start.)
 
 `apps/academy/package.json`:
+
 ```json
 {
   "name": "@academy/academy",
@@ -317,12 +351,15 @@ export default defineConfig({ test: { name: 'shared', include: ['test/**/*.test.
 ```
 
 Node workspace `tsconfig.json` (shared, sandbox, evaluation, curriculum, api: identical):
+
 ```json
 { "extends": "../../tsconfig.base.json", "include": ["src", "test", "scripts", "*.ts"] }
 ```
+
 (The generated Prisma client under `apps/api/src/generated` is included in typecheck on purpose.)
 
 `apps/academy/tsconfig.json`:
+
 ```json
 {
   "extends": "../../tsconfig.base.json",
@@ -351,6 +388,7 @@ Expected: exits 0; `node_modules/@academy/shared` is a symlink to `packages/shar
 - [ ] **Step 4: Write the failing contract tests**
 
 `packages/shared/test/contracts.test.ts`:
+
 ```ts
 import { describe, expect, it } from 'vitest';
 import {
@@ -372,9 +410,12 @@ describe('IdSchema', () => {
   it('accepts kebab-case', () => {
     expect(IdSchema.parse('js-first-program-01')).toBe('js-first-program-01');
   });
-  it.each(['Hello', 'with space', 'trailing-', '-leading', 'double--dash', ''])('rejects %j', (bad) => {
-    expect(IdSchema.safeParse(bad).success).toBe(false);
-  });
+  it.each(['Hello', 'with space', 'trailing-', '-leading', 'double--dash', ''])(
+    'rejects %j',
+    (bad) => {
+      expect(IdSchema.safeParse(bad).success).toBe(false);
+    },
+  );
 });
 
 describe('BlockSchema', () => {
@@ -406,27 +447,59 @@ describe('PublicExerciseSchema', () => {
     hintCount: 2,
   };
   it('discriminates js-code and quiz', () => {
-    expect(PublicExerciseSchema.parse({ ...base, kind: 'js-code', language: 'js', starterCode: '' }).kind).toBe('js-code');
-    expect(PublicExerciseSchema.parse({ ...base, kind: 'quiz', questionIds: ['q-1'], passPercent: 80 }).kind).toBe('quiz');
+    expect(
+      PublicExerciseSchema.parse({ ...base, kind: 'js-code', language: 'js', starterCode: '' })
+        .kind,
+    ).toBe('js-code');
+    expect(
+      PublicExerciseSchema.parse({ ...base, kind: 'quiz', questionIds: ['q-1'], passPercent: 80 })
+        .kind,
+    ).toBe('quiz');
   });
   it('requires at least one acceptance criterion', () => {
-    expect(PublicExerciseSchema.safeParse({ ...base, acceptanceCriteria: [], kind: 'js-code', language: 'js', starterCode: '' }).success).toBe(false);
+    expect(
+      PublicExerciseSchema.safeParse({
+        ...base,
+        acceptanceCriteria: [],
+        kind: 'js-code',
+        language: 'js',
+        starterCode: '',
+      }).success,
+    ).toBe(false);
   });
 });
 
 describe('questions', () => {
   it('requires at least one variant', () => {
-    expect(QuestionDefinitionSchema.safeParse({ id: 'q-1', version: 1, kind: 'single', competencyIds: ['c'], variants: [] }).success).toBe(false);
+    expect(
+      QuestionDefinitionSchema.safeParse({
+        id: 'q-1',
+        version: 1,
+        kind: 'single',
+        competencyIds: ['c'],
+        variants: [],
+      }).success,
+    ).toBe(false);
   });
   it('accepts a key with option explanations', () => {
-    const key = { questionId: 'q-1', variants: [{ correct: ['a'], optionExplanations: { a: 'yes', b: 'no' }, explanation: 'because' }] };
+    const key = {
+      questionId: 'q-1',
+      variants: [
+        { correct: ['a'], optionExplanations: { a: 'yes', b: 'no' }, explanation: 'because' },
+      ],
+    };
     expect(QuestionKeySchema.parse(key).variants[0]?.correct).toEqual(['a']);
   });
 });
 
 describe('SandboxOutcomeSchema', () => {
   it('accepts a timeout outcome with partial logs', () => {
-    const o = { kind: 'timeout', logs: [{ stream: 'stdout', text: '1' }], durationMs: 3001, truncated: false };
+    const o = {
+      kind: 'timeout',
+      logs: [{ stream: 'stdout', text: '1' }],
+      durationMs: 3001,
+      truncated: false,
+    };
     expect(SandboxOutcomeSchema.parse(o).kind).toBe('timeout');
   });
 });
@@ -436,7 +509,14 @@ describe('EvaluationResultSchema', () => {
     const r = {
       status: 'failed',
       score: { percent: 0, breakdown: [{ category: 'correctness', earned: 0, possible: 1 }] },
-      requirements: [{ criterionId: 'prints-hello', text: 'Prints Hello', status: 'not-met', message: 'Line 1 is different.' }],
+      requirements: [
+        {
+          criterionId: 'prints-hello',
+          text: 'Prints Hello',
+          status: 'not-met',
+          message: 'Line 1 is different.',
+        },
+      ],
       errors: [],
       logs: [],
       findings: [],
@@ -446,20 +526,35 @@ describe('EvaluationResultSchema', () => {
     expect(EvaluationResultSchema.parse(r)).toEqual(r);
   });
   it('rejects percent above 100', () => {
-    expect(EvaluationResultSchema.safeParse({ status: 'passed', score: { percent: 101, breakdown: [] }, requirements: [], errors: [], logs: [], findings: [], recommendations: [], limitations: [] }).success).toBe(false);
+    expect(
+      EvaluationResultSchema.safeParse({
+        status: 'passed',
+        score: { percent: 101, breakdown: [] },
+        requirements: [],
+        errors: [],
+        logs: [],
+        findings: [],
+        recommendations: [],
+        limitations: [],
+      }).success,
+    ).toBe(false);
   });
 });
 
 describe('API requests', () => {
   it('limits code size to 50 000 characters', () => {
-    expect(SubmissionRequestSchema.safeParse({ kind: 'code', code: 'x'.repeat(50_001) }).success).toBe(false);
+    expect(
+      SubmissionRequestSchema.safeParse({ kind: 'code', code: 'x'.repeat(50_001) }).success,
+    ).toBe(false);
   });
   it('caps heartbeat deltas at 60 seconds', () => {
     expect(LessonProgressUpdateSchema.safeParse({ timeSpentDeltaSec: 61 }).success).toBe(false);
     expect(LessonProgressUpdateSchema.safeParse({ timeSpentDeltaSec: 30 }).success).toBe(true);
   });
   it('parses the error envelope', () => {
-    expect(ApiErrorSchema.parse({ error: { code: 'NOT_FOUND', message: 'x' } }).error.code).toBe('NOT_FOUND');
+    expect(ApiErrorSchema.parse({ error: { code: 'NOT_FOUND', message: 'x' } }).error.code).toBe(
+      'NOT_FOUND',
+    );
   });
 });
 ```
@@ -472,16 +567,21 @@ Expected: FAIL (imports missing from `../src/index.ts`).
 - [ ] **Step 6: Implement `@academy/shared`**
 
 `packages/shared/src/ids.ts`:
+
 ```ts
 import { z } from 'zod';
 
 export const IdSchema = z
   .string()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'IDs must be lowercase kebab-case, for example "js-first-program-01".');
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'IDs must be lowercase kebab-case, for example "js-first-program-01".',
+  );
 export type Id = z.infer<typeof IdSchema>;
 ```
 
 `packages/shared/src/registry.ts`:
+
 ```ts
 /** Names of diagram components the academy UI can render. Validator and UI both use this list. */
 export const DIAGRAM_NAMES = ['folder-tree'] as const;
@@ -492,6 +592,7 @@ export type WidgetName = (typeof WIDGET_NAMES)[number];
 ```
 
 `packages/shared/src/content.ts`:
+
 ```ts
 import { z } from 'zod';
 import { IdSchema } from './ids.ts';
@@ -499,26 +600,56 @@ import { DIAGRAM_NAMES, WIDGET_NAMES } from './registry.ts';
 
 const Text = z.string().min(1);
 
-export const StepKindSchema = z.enum(['learn', 'observe', 'guided', 'challenge', 'review', 'apply']);
+export const StepKindSchema = z.enum([
+  'learn',
+  'observe',
+  'guided',
+  'challenge',
+  'review',
+  'apply',
+]);
 export type StepKind = z.infer<typeof StepKindSchema>;
 
 export const BlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('markdown'), markdown: Text }),
-  z.object({ type: z.literal('callout'), tone: z.enum(['tip', 'warning', 'note']), markdown: Text }),
-  z.object({ type: z.literal('example'), language: z.literal('js'), code: Text, runnable: z.boolean() }),
+  z.object({
+    type: z.literal('callout'),
+    tone: z.enum(['tip', 'warning', 'note']),
+    markdown: Text,
+  }),
+  z.object({
+    type: z.literal('example'),
+    language: z.literal('js'),
+    code: Text,
+    runnable: z.boolean(),
+  }),
   z.object({ type: z.literal('diagram'), name: z.enum(DIAGRAM_NAMES) }),
   z.object({ type: z.literal('widget'), name: z.enum(WIDGET_NAMES) }),
   z.object({ type: z.literal('exercise'), exerciseId: IdSchema }),
 ]);
 export type Block = z.infer<typeof BlockSchema>;
 
-export const LessonStepSchema = z.object({ kind: StepKindSchema, title: Text, blocks: z.array(BlockSchema).min(1) });
+export const LessonStepSchema = z.object({
+  kind: StepKindSchema,
+  title: Text,
+  blocks: z.array(BlockSchema).min(1),
+});
 export type LessonStep = z.infer<typeof LessonStepSchema>;
 
-export const CompetencySchema = z.object({ id: IdSchema, title: Text, description: Text, phaseId: IdSchema });
+export const CompetencySchema = z.object({
+  id: IdSchema,
+  title: Text,
+  description: Text,
+  phaseId: IdSchema,
+});
 export type Competency = z.infer<typeof CompetencySchema>;
 
-export const PhaseSchema = z.object({ id: IdSchema, order: z.number().int().positive(), title: Text, summary: Text });
+export const PhaseSchema = z.object({
+  id: IdSchema,
+  order: z.number().int().positive(),
+  title: Text,
+  summary: Text,
+});
 export type Phase = z.infer<typeof PhaseSchema>;
 
 export const ModuleSummarySchema = z.object({
@@ -582,7 +713,10 @@ export const PublicQuizExerciseSchema = z.object({
 });
 export type PublicQuizExercise = z.infer<typeof PublicQuizExerciseSchema>;
 
-export const PublicExerciseSchema = z.discriminatedUnion('kind', [PublicJsExerciseSchema, PublicQuizExerciseSchema]);
+export const PublicExerciseSchema = z.discriminatedUnion('kind', [
+  PublicJsExerciseSchema,
+  PublicQuizExerciseSchema,
+]);
 export type PublicExercise = z.infer<typeof PublicExerciseSchema>;
 
 export const QuestionKindSchema = z.enum(['single', 'multi', 'fill-in', 'predict-output']);
@@ -635,6 +769,7 @@ export type ReferencePage = z.infer<typeof ReferencePageSchema>;
 ```
 
 `packages/shared/src/grading.ts`:
+
 ```ts
 import { z } from 'zod';
 import { IdSchema } from './ids.ts';
@@ -652,7 +787,10 @@ export const StdoutCaseSchema = z.object({
 });
 export type StdoutCase = z.infer<typeof StdoutCaseSchema>;
 
-export const CodeGraderSchema = z.object({ exerciseId: IdSchema, cases: z.array(StdoutCaseSchema).min(1) });
+export const CodeGraderSchema = z.object({
+  exerciseId: IdSchema,
+  cases: z.array(StdoutCaseSchema).min(1),
+});
 export type CodeGrader = z.infer<typeof CodeGraderSchema>;
 
 export const QuestionKeyVariantSchema = z.object({
@@ -664,11 +802,15 @@ export const QuestionKeyVariantSchema = z.object({
 });
 export type QuestionKeyVariant = z.infer<typeof QuestionKeyVariantSchema>;
 
-export const QuestionKeySchema = z.object({ questionId: IdSchema, variants: z.array(QuestionKeyVariantSchema).min(1) });
+export const QuestionKeySchema = z.object({
+  questionId: IdSchema,
+  variants: z.array(QuestionKeyVariantSchema).min(1),
+});
 export type QuestionKey = z.infer<typeof QuestionKeySchema>;
 ```
 
 `packages/shared/src/sandbox.ts`:
+
 ```ts
 import { z } from 'zod';
 
@@ -683,7 +825,10 @@ export const SandboxOutcomeKindSchema = z.enum([
 ]);
 export type SandboxOutcomeKind = z.infer<typeof SandboxOutcomeKindSchema>;
 
-export const SandboxLogSchema = z.object({ stream: z.enum(['stdout', 'stderr']), text: z.string() });
+export const SandboxLogSchema = z.object({
+  stream: z.enum(['stdout', 'stderr']),
+  text: z.string(),
+});
 export type SandboxLog = z.infer<typeof SandboxLogSchema>;
 
 export const SandboxErrorInfoSchema = z.object({
@@ -718,11 +863,19 @@ export interface CodeRunner {
 ```
 
 `packages/shared/src/evaluation.ts`:
+
 ```ts
 import { z } from 'zod';
 import { IdSchema } from './ids.ts';
 
-export const CategorySchema = z.enum(['correctness', 'coverage', 'reliability', 'robustness', 'quality', 'defect-detection']);
+export const CategorySchema = z.enum([
+  'correctness',
+  'coverage',
+  'reliability',
+  'robustness',
+  'quality',
+  'defect-detection',
+]);
 export type Category = z.infer<typeof CategorySchema>;
 
 export const RequirementResultSchema = z.object({
@@ -743,7 +896,11 @@ export const ResultErrorSchema = z.object({
 });
 export type ResultError = z.infer<typeof ResultErrorSchema>;
 
-export const ResultLogSchema = z.object({ stream: z.enum(['stdout', 'stderr']), text: z.string(), truncated: z.boolean() });
+export const ResultLogSchema = z.object({
+  stream: z.enum(['stdout', 'stderr']),
+  text: z.string(),
+  truncated: z.boolean(),
+});
 export type ResultLog = z.infer<typeof ResultLogSchema>;
 
 export const FindingSchema = z.object({
@@ -770,14 +927,22 @@ export const EvaluationResultSchema = z.object({
   status: z.enum(['passed', 'failed', 'error']),
   score: z.object({
     percent: z.number().int().min(0).max(100),
-    breakdown: z.array(z.object({ category: CategorySchema, earned: z.number().nonnegative(), possible: z.number().nonnegative() })),
+    breakdown: z.array(
+      z.object({
+        category: CategorySchema,
+        earned: z.number().nonnegative(),
+        possible: z.number().nonnegative(),
+      }),
+    ),
   }),
   requirements: z.array(RequirementResultSchema),
   errors: z.array(ResultErrorSchema),
   logs: z.array(ResultLogSchema),
   findings: z.array(FindingSchema),
   defects: z.object({ detected: z.array(z.string()), missed: z.array(z.string()) }).optional(),
-  artifacts: z.array(z.object({ kind: z.enum(['screenshot', 'trace', 'report']), path: z.string() })).optional(),
+  artifacts: z
+    .array(z.object({ kind: z.enum(['screenshot', 'trace', 'report']), path: z.string() }))
+    .optional(),
   recommendations: z.array(RecommendationSchema),
   limitations: z.array(z.string()),
 });
@@ -785,6 +950,7 @@ export type EvaluationResult = z.infer<typeof EvaluationResultSchema>;
 ```
 
 `packages/shared/src/api.ts`:
+
 ```ts
 import { z } from 'zod';
 import {
@@ -798,7 +964,12 @@ import {
   ReferencePageSummarySchema,
   ReferenceSolutionSchema,
 } from './content.ts';
-import { EvaluationResultSchema, RecommendationSchema, ResultErrorSchema, ResultLogSchema } from './evaluation.ts';
+import {
+  EvaluationResultSchema,
+  RecommendationSchema,
+  ResultErrorSchema,
+  ResultLogSchema,
+} from './evaluation.ts';
 import { IdSchema } from './ids.ts';
 import { SandboxOutcomeKindSchema } from './sandbox.ts';
 
@@ -811,13 +982,24 @@ export const LessonStatusSchema = z.enum(['not-started', 'in-progress', 'complet
 export type LessonStatus = z.infer<typeof LessonStatusSchema>;
 export const ExerciseStatusSchema = z.enum(['not-started', 'attempted', 'passed']);
 export type ExerciseStatus = z.infer<typeof ExerciseStatusSchema>;
-export const CompetencyLevelSchema = z.enum(['not-started', 'introduced', 'practicing', 'proficient', 'mastered']);
+export const CompetencyLevelSchema = z.enum([
+  'not-started',
+  'introduced',
+  'practicing',
+  'proficient',
+  'mastered',
+]);
 export type CompetencyLevel = z.infer<typeof CompetencyLevelSchema>;
 
 const IsoDate = z.string();
-const Code = z.string().max(50_000, 'Your code is longer than 50 000 characters. Please shorten it.');
+const Code = z
+  .string()
+  .max(50_000, 'Your code is longer than 50 000 characters. Please shorten it.');
 
-export const HealthResponseSchema = z.object({ status: z.literal('ok'), contentVersion: z.string() });
+export const HealthResponseSchema = z.object({
+  status: z.literal('ok'),
+  contentVersion: z.string(),
+});
 
 export const PrerequisiteRefSchema = z.object({ id: IdSchema, title: z.string() });
 
@@ -843,7 +1025,13 @@ export const CurriculumResponseSchema = z.object({
             }),
           ),
           assessment: z
-            .object({ id: IdSchema, title: z.string(), passPercent: z.number().int(), bestPercent: z.number().int().nullable(), passed: z.boolean() })
+            .object({
+              id: IdSchema,
+              title: z.string(),
+              passPercent: z.number().int(),
+              bestPercent: z.number().int().nullable(),
+              passed: z.boolean(),
+            })
             .nullable(),
           unmetPrerequisites: z.array(PrerequisiteRefSchema),
         }),
@@ -906,7 +1094,11 @@ export const ExerciseResponseSchema = z.object({
 export type ExerciseResponse = z.infer<typeof ExerciseResponseSchema>;
 
 export const DraftRequestSchema = z.object({ code: Code });
-export const HintResponseSchema = z.object({ hint: HintSchema, hintsRevealed: z.number().int(), hintCount: z.number().int() });
+export const HintResponseSchema = z.object({
+  hint: HintSchema,
+  hintsRevealed: z.number().int(),
+  hintCount: z.number().int(),
+});
 export type HintResponse = z.infer<typeof HintResponseSchema>;
 
 export const RunRequestSchema = z.object({ code: Code });
@@ -953,7 +1145,9 @@ export type SubmissionResponse = z.infer<typeof SubmissionResponseSchema>;
 export const SolutionResponseSchema = z.object({ solution: ReferenceSolutionSchema });
 export type SolutionResponse = z.infer<typeof SolutionResponseSchema>;
 
-export const SubmissionListResponseSchema = z.object({ submissions: z.array(SubmissionSummarySchema) });
+export const SubmissionListResponseSchema = z.object({
+  submissions: z.array(SubmissionSummarySchema),
+});
 export const SubmissionDetailResponseSchema = z.object({
   submission: SubmissionSummarySchema.extend({ payload: SubmissionRequestSchema }),
   result: EvaluationResultSchema,
@@ -1028,7 +1222,9 @@ export const AssessmentResultResponseSchema = z.object({
 });
 export type AssessmentResultResponse = z.infer<typeof AssessmentResultResponseSchema>;
 
-export const AssessmentAttemptListResponseSchema = z.object({ attempts: z.array(AssessmentAttemptSummarySchema) });
+export const AssessmentAttemptListResponseSchema = z.object({
+  attempts: z.array(AssessmentAttemptSummarySchema),
+});
 
 export const DashboardResponseSchema = z.object({
   learnerName: z.string(),
@@ -1040,14 +1236,27 @@ export const DashboardResponseSchema = z.object({
     percent: z.number().int().min(0).max(100),
   }),
   continueLesson: z
-    .object({ lessonId: IdSchema, title: z.string(), moduleTitle: z.string(), status: LessonStatusSchema })
+    .object({
+      lessonId: IdSchema,
+      title: z.string(),
+      moduleTitle: z.string(),
+      status: LessonStatusSchema,
+    })
     .nullable(),
   recommendations: z.array(RecommendationSchema),
-  competencies: z.array(z.object({ id: IdSchema, title: z.string(), level: CompetencyLevelSchema })),
+  competencies: z.array(
+    z.object({ id: IdSchema, title: z.string(), level: CompetencyLevelSchema }),
+  ),
   weakAreas: z.array(z.object({ competencyId: IdSchema, title: z.string(), reason: z.string() })),
   recentSubmissions: z.array(SubmissionSummarySchema),
   upcomingAssessments: z.array(
-    z.object({ id: IdSchema, title: z.string(), moduleTitle: z.string(), ready: z.boolean(), bestPercent: z.number().int().nullable() }),
+    z.object({
+      id: IdSchema,
+      title: z.string(),
+      moduleTitle: z.string(),
+      ready: z.boolean(),
+      bestPercent: z.number().int().nullable(),
+    }),
   ),
 });
 export type DashboardResponse = z.infer<typeof DashboardResponseSchema>;
@@ -1062,6 +1271,7 @@ export const ReferencePageResponseSchema = z.object({ page: ReferencePageSchema 
 ```
 
 `packages/shared/src/index.ts`:
+
 ```ts
 export * from './ids.ts';
 export * from './registry.ts';
@@ -1078,4 +1288,4 @@ Run: `npx vitest run --project shared && npm run lint && npx prettier --write . 
 Expected: all tests PASS; lint 0 problems; typecheck exits 0 for every workspace.
 
 - [ ] **Step 8: Hand back to controller** (controller commits:
-`git add -A && git commit -m "Set up workspace tooling and shared contracts"`).
+      `git add -A && git commit -m "Set up workspace tooling and shared contracts"`).
