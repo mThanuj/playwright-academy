@@ -13,3 +13,5 @@ blob-report/
 .DS_Store
 .claude/settings.local.json
 apps/api/src/generated/
+
+.claude/worktrees/
