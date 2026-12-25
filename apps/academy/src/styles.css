@@ -263,3 +263,20 @@ main:focus {
   border-top: 1px solid var(--border);
   margin: 2em 0;
 }
+
+/*
+ * Focus styling that Tailwind utilities cannot express (the global :focus-visible rule above is
+ * unlayered, so it wins over utilities).
+ */
+/* The practice terminal is always dark, so its focus ring uses a light colour. */
+.on-dark:focus-visible {
+  outline-color: #9db0ff;
+}
+/* Tree items nest, so ring the row instead of the whole subtree. */
+[role='treeitem']:focus-visible {
+  outline: none;
+}
+[role='treeitem']:focus-visible > div {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
