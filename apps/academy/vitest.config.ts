@@ -1,4 +1,4 @@
 import { defineConfig } from 'vitest/config';
 export default defineConfig({
-  test: { name: 'academy', include: ['test/**/*.test.ts'], environment: 'node' },
+  test: { name: 'academy', include: ['test/**/*.test.{ts,tsx}'], environment: 'node' },
 });

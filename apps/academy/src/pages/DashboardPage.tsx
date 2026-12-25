@@ -24,9 +24,10 @@ function Section(props: { title: string; className?: string; children: ReactNode
   );
 }
 
-const linkClass = 'font-medium text-accent underline underline-offset-4 hover:text-accent-strong';
+export const linkClass =
+  'font-medium text-accent underline underline-offset-4 hover:text-accent-strong';
 
-function recommendationTarget(r: Recommendation): string {
+export function recommendationTarget(r: Recommendation): string {
   switch (r.kind) {
     case 'lesson':
       return `/lessons/${r.id}`;
