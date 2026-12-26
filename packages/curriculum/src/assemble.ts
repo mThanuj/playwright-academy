@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type {
-  CodeGrader,
-  Competency,
-  Lesson,
-  Phase,
-  QuestionDefinition,
-  QuestionKey,
-  ReferencePage,
+import {
+  LessonSchema,
+  type CodeGrader,
+  type Competency,
+  type Lesson,
+  type Phase,
+  type QuestionDefinition,
+  type QuestionKey,
+  type ReferencePage,
 } from '@academy/shared';
 import type { z } from 'zod';
 import { parseLessonMarkdown } from './markdown.ts';
@@ -32,6 +33,12 @@ export interface AssembledContent {
 
 const formatIssues = (prefix: string, error: z.ZodError) =>
   error.issues.map((i) => `${[prefix, ...i.path].join('.')}: ${i.message}`);
+
+/** `steps[2].blocks[0].code`, matching how authors count steps and blocks in a lesson. */
+const formatPath = (path: PropertyKey[]) =>
+  path.map((p, i) => (typeof p === 'number' ? `[${p}]` : `${i ? '.' : ''}${String(p)}`)).join('');
+
+const normalizeNewlines = (text: string) => text.replace(/\r\n?/g, '\n');
 
 export function assembleContent(
   source: unknown,
@@ -59,14 +66,26 @@ export function assembleContent(
       const parsed = parseLessonMarkdown(markdown);
       errors.push(...parsed.errors.map((e) => `Lesson "${def.id}" (${def.file}): ${e}`));
       const { file: _file, ...rest } = def;
-      lessons.push({ ...rest, moduleId: mod.id, steps: parsed.steps });
+      const lesson: Lesson = { ...rest, moduleId: mod.id, steps: parsed.steps };
+      // Backstop: the browser validates lessons with the shared schema and rejects the whole
+      // lesson on any mismatch, so anything the parser lets through must fail here instead.
+      const checked = LessonSchema.safeParse(lesson);
+      if (!checked.success)
+        errors.push(
+          ...checked.error.issues.map(
+            (i) =>
+              `Lesson "${def.id}" (${def.file}): ${i.path.length ? `${formatPath(i.path)}: ` : ''}${i.message}`,
+          ),
+        );
+      lessons.push(lesson);
     }
   }
 
   const referencePages: ReferencePage[] = [];
   for (const page of content.data.referencePages) {
     try {
-      const markdown = readFile(join(page.sourceDir, page.file)).trim();
+      // Normalised like lessons so a Windows (CRLF) checkout gets the same content version.
+      const markdown = normalizeNewlines(readFile(join(page.sourceDir, page.file))).trim();
       referencePages.push({ slug: page.slug, title: page.title, summary: page.summary, markdown });
     } catch {
       errors.push(`Reference page "${page.slug}": cannot read ${page.file}.`);

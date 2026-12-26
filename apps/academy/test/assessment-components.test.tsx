@@ -107,4 +107,10 @@ describe('Markdown headingIds', () => {
   it('leaves headings alone by default', () => {
     expect(html(<Markdown>{md}</Markdown>)).not.toContain('id=');
   });
+  it('shifts headings down a level without leaking the syntax-tree node into the DOM', () => {
+    const out = html(<Markdown>{'# A\n\n## B\n\n### C\n\n#### D\n\n##### E\n\n[x](/y)'}</Markdown>);
+    for (const h of ['<h2>A</h2>', '<h3>B</h3>', '<h4>C</h4>', '<h5>D</h5>', '<h6>E</h6>'])
+      expect(out).toContain(h);
+    expect(out).not.toContain('node=');
+  });
 });

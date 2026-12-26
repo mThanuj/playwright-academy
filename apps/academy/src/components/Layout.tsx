@@ -13,7 +13,9 @@ const NAV = [
 export function Layout() {
   const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
-  const firstRender = useRef(true);
+  // The path focus was last handled for. A "first render" flag would not work: StrictMode runs
+  // mount effects twice in development, so the second run would move focus on initial load.
+  const lastPath = useRef(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
@@ -24,10 +26,8 @@ export function Layout() {
 
   useEffect(() => {
     // Move focus to the content on navigation, but leave the skip link first on initial load.
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
     mainRef.current?.focus();
   }, [pathname]);
 

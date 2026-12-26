@@ -248,6 +248,43 @@ describe('validateCurriculum', () => {
       },
       /Question "fx-q-multi" variant 0 has duplicate option id "a"/,
     ],
+    [
+      'a duplicate acceptance-criterion id within one exercise',
+      (c) => {
+        (
+          c.exercises[1] as { acceptanceCriteria: { id: string; text: string }[] }
+        ).acceptanceCriteria.push({ id: 'prints-hello', text: 'Also prints Hello' });
+      },
+      /Duplicate acceptance criterion id "prints-hello" in exercise "fx-js-hello"\./,
+    ],
+    [
+      'the same question twice in one quiz',
+      (c) => {
+        (c.exercises[0] as { questionIds: string[] }).questionIds.push('fx-q-single');
+      },
+      /Duplicate question id "fx-q-single" in quiz "fx-quiz-a"\./,
+    ],
+    [
+      'the same question twice in an assessment',
+      (c) => {
+        c.modules[0]!.assessment!.questionIds.push('fx-q-assess-single');
+      },
+      /Duplicate question id "fx-q-assess-single" in assessment "fx-assessment-1"\./,
+    ],
+    [
+      'the same exercise twice in an assessment',
+      (c) => {
+        c.modules[0]!.assessment!.exerciseIds.push('fx-js-assess');
+      },
+      /Duplicate exercise id "fx-js-assess" in assessment "fx-assessment-1"\./,
+    ],
+    [
+      'a duplicate grader case id',
+      (c) => {
+        c.graders[0]!.cases.push({ ...c.graders[0]!.cases[0]! });
+      },
+      /Duplicate grader case id "hello" in the grader for "fx-js-hello"\./,
+    ],
   ])('reports %s', (_name, mutate, pattern) => {
     expect(errorsAfter(mutate)).toMatch(pattern);
   });
