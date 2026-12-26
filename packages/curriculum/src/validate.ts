@@ -1,9 +1,10 @@
 import type { AssembledContent } from './assemble.ts';
 
-function duplicates(kind: string, ids: string[], errors: string[]) {
+/** Reports each repeated id; `where` names the list when the ids must be unique within it. */
+function duplicates(kind: string, ids: string[], errors: string[], where?: string) {
   const seen = new Set<string>();
   for (const id of ids) {
-    if (seen.has(id)) errors.push(`Duplicate ${kind} id "${id}".`);
+    if (seen.has(id)) errors.push(`Duplicate ${kind} id "${id}"${where ? ` in ${where}` : ''}.`);
     seen.add(id);
   }
 }
@@ -147,6 +148,8 @@ export function validateCurriculum(c: AssembledContent): string[] {
   for (const a of assessments) {
     if (a.questionIds.length + a.exerciseIds.length === 0)
       errors.push(`Assessment "${a.id}" has no questions or exercises.`);
+    duplicates('question', a.questionIds, errors, `assessment "${a.id}"`);
+    duplicates('exercise', a.exerciseIds, errors, `assessment "${a.id}"`);
     for (const q of a.questionIds) {
       if (!questions.has(q)) errors.push(`Assessment "${a.id}" refers to unknown question "${q}".`);
       usedQuestions.add(q);
@@ -162,6 +165,12 @@ export function validateCurriculum(c: AssembledContent): string[] {
 
   for (const ex of c.exercises) {
     checkCompetencies(`Exercise "${ex.id}"`, ex.competencyIds);
+    duplicates(
+      'acceptance criterion',
+      ex.acceptanceCriteria.map((k) => k.id),
+      errors,
+      `exercise "${ex.id}"`,
+    );
     if (!usedExercises.has(ex.id))
       errors.push(`Exercise "${ex.id}" is not used by any lesson or assessment.`);
     if (ex.kind === 'js-code') {
@@ -186,6 +195,7 @@ export function validateCurriculum(c: AssembledContent): string[] {
           );
       }
     } else {
+      duplicates('question', ex.questionIds, errors, `quiz "${ex.id}"`);
       for (const q of ex.questionIds) {
         if (!questions.has(q)) errors.push(`Quiz "${ex.id}" refers to unknown question "${q}".`);
         usedQuestions.add(q);
@@ -194,6 +204,12 @@ export function validateCurriculum(c: AssembledContent): string[] {
   }
 
   for (const g of c.graders) {
+    duplicates(
+      'grader case',
+      g.cases.map((k) => k.id),
+      errors,
+      `the grader for "${g.exerciseId}"`,
+    );
     const ex = exercises.get(g.exerciseId);
     if (!ex) errors.push(`Grader refers to unknown exercise "${g.exerciseId}".`);
     else if (ex.kind !== 'js-code')
