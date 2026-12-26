@@ -1,0 +1,14 @@
+.prettierignore
+  h_2d5efb96d9194b 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "69c07835a2e50ce179c442bea777b65971bc2d3b",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
