@@ -1,0 +1,16 @@
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/lessons/03-terminal-basics.md
+  h_2d5efb96d9194b 103
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/lessons/04-installing-node.md
+  h_2d5efb96d9194b 57-60,104-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "7b02b08805892e88fdd793d69dc478b919eeb6c3",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
