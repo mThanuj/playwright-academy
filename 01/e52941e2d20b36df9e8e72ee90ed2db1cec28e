@@ -1,0 +1,46 @@
+packages/curriculum/content/.prettierrc.mjs
+  h_2d5efb96d9194b 1-10
+packages/curriculum/content/grading.ts
+  h_2d5efb96d9194b 2-5,8-11
+packages/curriculum/content/index.ts
+  h_2d5efb96d9194b 2-7,9,11-16
+packages/curriculum/content/phases/01-foundations/competencies.ts
+  h_2d5efb96d9194b 1-39
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/exercises.ts
+  h_2d5efb96d9194b 1-474
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/grading.ts
+  h_2d5efb96d9194b 1-594
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/lessons/01-welcome.md
+  h_2d5efb96d9194b 1-166
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/lessons/02-files-and-folders.md
+  h_2d5efb96d9194b 1-176
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/lessons/03-terminal-basics.md
+  h_2d5efb96d9194b 1-152
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/lessons/04-installing-node.md
+  h_2d5efb96d9194b 1-197
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/lessons/05-first-program.md
+  h_2d5efb96d9194b 1-240
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/module.ts
+  h_2d5efb96d9194b 1-116
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/questions.ts
+  h_2d5efb96d9194b 1-507
+packages/curriculum/content/phases/01-foundations/phase.ts
+  h_2d5efb96d9194b 1-9
+packages/curriculum/content/reference/glossary.md
+  h_2d5efb96d9194b 1-239
+packages/curriculum/content/reference/index.ts
+  h_2d5efb96d9194b 1-21
+packages/curriculum/content/reference/terminal-and-node.md
+  h_2d5efb96d9194b 1-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "01e52941e2d20b36df9e8e72ee90ed2db1cec28e",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
