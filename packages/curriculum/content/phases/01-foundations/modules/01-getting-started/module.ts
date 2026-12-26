@@ -1,0 +1,116 @@
+import type { ModuleDefinition } from '../../../../../src/schema.ts';
+
+export const gettingStartedModule: ModuleDefinition = {
+  id: 'getting-started',
+  phaseId: 'foundations',
+  order: 1,
+  title: 'Your computer, the terminal, and your first program',
+  summary:
+    'Learn what programs, tests and test automation are, find your way around files, folders and the terminal, install Node.js, and write your first JavaScript programs.',
+  objectives: [
+    'Explain what a program, a test and test automation are, and what Playwright does.',
+    'Find files and folders and write absolute and relative paths to them.',
+    'Use a terminal to see where you are, move between folders and create new ones.',
+    'Install Node.js and write programs that print text and numbers.',
+  ],
+  competencyIds: [
+    'automation-concepts',
+    'files-and-paths',
+    'terminal-basics',
+    'node-setup',
+    'first-programs',
+  ],
+  prerequisiteModuleIds: [],
+  estimatedMinutes: 110,
+  sourceDir: import.meta.dirname,
+  lessons: [
+    {
+      id: 'welcome',
+      order: 1,
+      title: 'Welcome: programs, tests and automation',
+      summary:
+        'What programs, tests and test automation are, what Playwright does, and how this academy works.',
+      objectives: [
+        'Explain what a program is.',
+        'Describe a test as a comparison between an expected result and an actual result.',
+        'Say what Playwright can and cannot do.',
+        'Know how lesson steps, hints and solutions work in this academy.',
+      ],
+      estimatedMinutes: 15,
+      competencyIds: ['automation-concepts'],
+      file: 'lessons/01-welcome.md',
+    },
+    {
+      id: 'files-and-folders',
+      order: 2,
+      title: 'Files and folders',
+      summary: 'How your computer stores files in folders, and how to write the path to any file.',
+      objectives: [
+        'Read file names and their extensions.',
+        'Picture the folders on a computer as a tree.',
+        'Write absolute and relative paths, including the shortcuts for the parent and home folders.',
+      ],
+      estimatedMinutes: 20,
+      competencyIds: ['files-and-paths'],
+      file: 'lessons/02-files-and-folders.md',
+    },
+    {
+      id: 'terminal-basics',
+      order: 3,
+      title: 'The terminal',
+      summary:
+        'Open a terminal and use your first commands to look around, move between folders and create new ones.',
+      objectives: [
+        'Open a terminal on Windows, macOS or Linux.',
+        'Use the pwd, ls, cd and mkdir commands.',
+        "Understand the terminal's error messages and fix common mistakes.",
+      ],
+      estimatedMinutes: 25,
+      competencyIds: ['terminal-basics'],
+      file: 'lessons/03-terminal-basics.md',
+    },
+    {
+      id: 'installing-node',
+      order: 4,
+      title: 'Installing Node.js and running JavaScript',
+      summary: 'Install Node.js, check that it works, and run a JavaScript file from the terminal.',
+      objectives: [
+        'Explain what Node.js and npm are.',
+        'Install the LTS version of Node.js on your computer.',
+        'Check your installation and run a JavaScript file.',
+      ],
+      estimatedMinutes: 20,
+      competencyIds: ['node-setup'],
+      file: 'lessons/04-installing-node.md',
+    },
+    {
+      id: 'first-program',
+      order: 5,
+      title: 'Your first program',
+      summary: 'Write programs that print text and numbers, add comments, and read error messages.',
+      objectives: [
+        'Print text and numbers with console.log.',
+        'Tell strings and numbers apart.',
+        'Use comments to leave notes in your code.',
+        'Read a SyntaxError and a ReferenceError and fix the cause.',
+      ],
+      estimatedMinutes: 30,
+      competencyIds: ['first-programs'],
+      file: 'lessons/05-first-program.md',
+    },
+  ],
+  assessment: {
+    id: 'getting-started-assessment',
+    title: 'Getting started: module assessment',
+    passPercent: 70,
+    questionIds: [
+      'q-assess-automation',
+      'q-assess-path',
+      'q-assess-cd',
+      'q-assess-node-run',
+      'q-assess-output',
+      'q-assess-error',
+    ],
+    exerciseIds: ['js-getting-started-assessment'],
+  },
+};
