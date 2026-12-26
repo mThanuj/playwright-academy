@@ -1,0 +1,30 @@
+packages/evaluation/src/explain.ts
+  h_2d5efb96d9194b 39-45
+packages/evaluation/src/quiz.ts
+  h_2d5efb96d9194b 125-126,129
+packages/evaluation/test/explain.test.ts
+  h_2d5efb96d9194b 14-21
+packages/evaluation/test/quiz.test.ts
+  h_2d5efb96d9194b 223-241
+packages/sandbox/src/harness.mjs
+  h_2d5efb96d9194b 10-15,20-71,75-83,86-97,100-108,131-174,176-230,236-239,246,248-250,261-267,269-271,281,285-288,291-297
+packages/sandbox/src/index.ts
+  h_2d5efb96d9194b 1,14-17,28-32,40-41,60-63,68,81-82,84-118,120-126,129,131,134,166-171,178-182,184-185,188-191,193,195,197,199,201,203,205,207,213,224-225,230,256
+packages/sandbox/test/fixtures/report-process.mjs
+  h_2d5efb96d9194b 1-28
+packages/sandbox/test/permissions.test.ts
+  h_2d5efb96d9194b 2,4-16,34-41,46-47,49,63-65,68,86-255
+packages/sandbox/test/sandbox.test.ts
+  h_2d5efb96d9194b 1-2,67-86,125-158,184-195,201-357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "f252d8b88fdccf60eefe48508026a28abc64bea5",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
