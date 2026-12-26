@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { type ChildProcess, type SpawnOptions, spawn as spawnProcess } from 'node:child_process';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
@@ -11,8 +11,10 @@ import type {
 
 /**
  * Security model: the child process plus Node's permission model is the boundary (no fs writes,
- * fs reads limited to the harness file, no network, child processes, workers or addons, and no
- * string code generation). `vm` inside the harness is only a clean global scope.
+ * fs reads limited to the harness file, no network, child processes, workers or addons, no
+ * string code generation, and no node:sqlite, which the permission model does not cover). Host
+ * intrinsics are frozen. `vm` inside the harness is a clean global scope that holds no host
+ * objects, but it is defence in depth, not the boundary.
  */
 export const HARNESS_PATH = fileURLToPath(new URL('./harness.mjs', import.meta.url));
 export const DEFAULT_LIMITS: SandboxLimits = {
@@ -23,6 +25,11 @@ export const DEFAULT_LIMITS: SandboxLimits = {
 /** Extra wall-clock time for Node startup before the parent kills the child. */
 const STARTUP_GRACE_MS = 2000;
 const STDERR_CAP = 10_000;
+/**
+ * Slack on top of the longest log line the harness sends: JSON framing, plus a done message whose
+ * error name and message the harness clips to 100 and 1000 characters.
+ */
+const LINE_SLACK = 8 * 1024;
 
 export function buildNodeArgs(limits: SandboxLimits): string[] {
   return [
@@ -30,6 +37,8 @@ export function buildNodeArgs(limits: SandboxLimits): string[] {
     `--allow-fs-read=${HARNESS_PATH}`,
     `--max-old-space-size=${limits.memoryMb}`,
     '--disallow-code-generation-from-strings',
+    '--frozen-intrinsics',
+    '--no-experimental-sqlite',
     '--no-warnings',
     HARNESS_PATH,
   ];
@@ -48,10 +57,15 @@ type DoneMessage = {
   error?: SandboxErrorInfo;
 };
 type LogMessage = { t: 'log'; s: 'stdout' | 'stderr'; x: string };
+type SpawnChild = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
+type Settled = Omit<SandboxOutcome, 'logs' | 'durationMs' | 'truncated'> & { truncated?: true };
+
+const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 function execute(
   code: string,
   limits: SandboxLimits,
+  spawnChild: SpawnChild,
   onSpawn?: (pid: number) => void,
 ): Promise<SandboxOutcome> {
   return new Promise((resolve) => {
@@ -64,21 +78,60 @@ function execute(
     let stderr = '';
     let buffer = '';
     let spawnError: Error | undefined;
+    let timer: NodeJS.Timeout | undefined = undefined; // settle() may run before it is set
+    let settled = false;
 
-    const child = spawn(process.execPath, buildNodeArgs(limits), {
-      cwd: dirname(HARNESS_PATH),
-      env: sandboxEnv(),
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
+    // Resolves exactly once and never rejects: a failed run must not take the server down.
+    const settle = (outcome: Settled) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({
+        logs,
+        durationMs: Math.round(performance.now() - started),
+        truncated,
+        ...outcome,
+      });
+    };
+    const startFailure = (err: unknown) =>
+      settle({
+        kind: 'internal-error',
+        internalMessage: `Could not start the sandbox: ${reason(err)}`,
+      });
+
+    let child: ChildProcess;
+    try {
+      child = spawnChild(process.execPath, buildNodeArgs(limits), {
+        cwd: dirname(HARNESS_PATH),
+        env: sandboxEnv(),
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true,
+      });
+    } catch (err) {
+      startFailure(err);
+      return;
+    }
+    // Attach before anything can throw: an unhandled 'error' event crashes the host process.
+    child.on('error', (err) => {
+      spawnError ??= err;
+      // A child that never started may never emit 'close'.
+      if (child.pid === undefined) startFailure(err);
     });
+    const { stdin, stdout, stderr: errStream } = child;
+    if (!stdin || !stdout || !errStream) {
+      // EMFILE/ENFILE: Node returns a child without pipes and emits 'error' on the next tick.
+      if (child.pid !== undefined) child.kill('SIGKILL');
+      setImmediate(() => startFailure(spawnError ?? new Error('no stdio pipes')));
+      return;
+    }
     if (child.pid !== undefined) onSpawn?.(child.pid);
 
-    const kill = (reason: 'timeout' | 'output-limit') => {
+    const kill = (why: 'timeout' | 'output-limit') => {
       if (killedFor) return;
-      killedFor = reason;
+      killedFor = why;
       child.kill('SIGKILL');
     };
-    const timer = setTimeout(() => kill('timeout'), limits.timeoutMs + STARTUP_GRACE_MS);
+    timer = setTimeout(() => kill('timeout'), limits.timeoutMs + STARTUP_GRACE_MS);
 
     const handleLine = (line: string) => {
       if (!line) return;
@@ -110,59 +163,54 @@ function execute(
       logs.push({ stream: message.s, text: message.x });
     };
 
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
+    // The harness never sends a line longer than this (every byte JSON-escaped to 6 characters).
+    // A child that does is misbehaving; stop it before its output fills the host's memory.
+    const maxPending = 6 * limits.maxOutputBytes + LINE_SLACK;
+    stdout.setEncoding('utf8');
+    stdout.on('data', (chunk: string) => {
+      if (killedFor) return;
       buffer += chunk;
       let index: number;
       while ((index = buffer.indexOf('\n')) >= 0) {
         handleLine(buffer.slice(0, index));
         buffer = buffer.slice(index + 1);
       }
+      if (buffer.length > maxPending) {
+        buffer = '';
+        truncated = true;
+        kill('output-limit');
+      }
     });
-    child.stderr.setEncoding('utf8');
-    child.stderr.on('data', (chunk: string) => {
+    errStream.setEncoding('utf8');
+    errStream.on('data', (chunk: string) => {
       if (stderr.length < STDERR_CAP) stderr += chunk;
     });
-    child.stdin.on('error', () => {
-      /* child may exit before reading stdin; the close handler reports the outcome */
-    });
-    child.on('error', (err) => {
-      spawnError = err;
-    });
+    for (const stream of [stdin, stdout, errStream])
+      stream.on('error', () => {
+        /* e.g. the child exits before reading stdin; the close handler reports the outcome */
+      });
     child.on('close', (exitCode, signal) => {
-      clearTimeout(timer);
-      handleLine(buffer);
-      const durationMs = Math.round(performance.now() - started);
-      const base = { logs, durationMs, truncated };
+      if (!killedFor) handleLine(buffer);
       if (spawnError) {
-        resolve({
-          kind: 'internal-error',
-          ...base,
-          internalMessage: `Could not start the sandbox: ${spawnError.message}`,
-        });
+        startFailure(spawnError);
       } else if (killedFor === 'output-limit') {
-        resolve({ kind: 'output-limit', ...base, truncated: true });
+        settle({ kind: 'output-limit', truncated: true });
       } else if (killedFor === 'timeout') {
-        resolve({ kind: 'timeout', ...base });
+        settle({ kind: 'timeout' });
       } else if (/heap out of memory|Reached heap limit/i.test(stderr)) {
-        resolve({ kind: 'memory-limit', ...base });
+        settle({ kind: 'memory-limit' });
       } else if (done?.kind === 'output-limit') {
-        resolve({ kind: 'output-limit', ...base, truncated: true });
+        settle({ kind: 'output-limit', truncated: true });
       } else if (done) {
-        resolve(
-          done.error
-            ? { kind: done.kind, ...base, error: done.error }
-            : { kind: done.kind, ...base },
-        );
+        settle(done.error ? { kind: done.kind, error: done.error } : { kind: done.kind });
       } else {
-        resolve({
+        settle({
           kind: 'internal-error',
-          ...base,
           internalMessage: `The sandbox stopped unexpectedly (exit code ${exitCode}, signal ${signal}). ${stderr.slice(0, 500)}`,
         });
       }
     });
-    child.stdin.end(
+    stdin.end(
       JSON.stringify({ code, timeoutMs: limits.timeoutMs, maxOutputBytes: limits.maxOutputBytes }),
     );
   });
@@ -173,10 +221,13 @@ export interface SandboxOptions {
   limits?: Partial<SandboxLimits>;
   /** Test hook: receives each child pid. */
   onSpawn?: (pid: number) => void;
+  /** Test seam: replaces `child_process.spawn`, for example to simulate EMFILE. */
+  spawn?: SpawnChild;
 }
 
 export function createSandbox(options: SandboxOptions = {}): CodeRunner {
   const maxConcurrent = options.maxConcurrent ?? 2;
+  const spawnChild = options.spawn ?? spawnProcess;
   let running = 0;
   const queue: (() => void)[] = [];
   const acquire = () =>
@@ -202,6 +253,7 @@ export function createSandbox(options: SandboxOptions = {}): CodeRunner {
         return await execute(
           code,
           { ...DEFAULT_LIMITS, ...options.limits, ...limits },
+          spawnChild,
           options.onSpawn,
         );
       } finally {
