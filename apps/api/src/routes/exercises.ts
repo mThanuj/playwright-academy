@@ -3,7 +3,7 @@ import { DraftRequestSchema, type PublicQuestion } from '@academy/shared';
 import { Router } from 'express';
 import type { AppDeps } from '../app.ts';
 import { HttpError, parseBody } from '../errors.ts';
-import { requireExercise } from '../lookups.ts';
+import { requireLessonExercise } from '../lookups.ts';
 import { ensureLearner, exerciseStateDto, quizVariantIndex } from '../progress.ts';
 
 export function exercisesRouter(deps: AppDeps): Router {
@@ -11,7 +11,7 @@ export function exercisesRouter(deps: AppDeps): Router {
   const c = deps.curriculum;
 
   r.get('/exercises/:exerciseId', async (req, res) => {
-    const def = requireExercise(c, req.params.exerciseId);
+    const def = requireLessonExercise(c, req.params.exerciseId);
     const state = await exerciseStateDto(deps.db, c, def.id);
     const questions: PublicQuestion[] =
       def.kind === 'quiz'
@@ -26,7 +26,7 @@ export function exercisesRouter(deps: AppDeps): Router {
   });
 
   r.put('/exercises/:exerciseId/draft', async (req, res) => {
-    const def = requireExercise(c, req.params.exerciseId);
+    const def = requireLessonExercise(c, req.params.exerciseId);
     const body = parseBody(DraftRequestSchema, req.body);
     await ensureLearner(deps.db);
     await deps.db.exerciseProgress.upsert({
@@ -38,7 +38,7 @@ export function exercisesRouter(deps: AppDeps): Router {
   });
 
   r.post('/exercises/:exerciseId/hints/next', async (req, res) => {
-    const def = requireExercise(c, req.params.exerciseId);
+    const def = requireLessonExercise(c, req.params.exerciseId);
     await ensureLearner(deps.db);
     const row = await deps.db.exerciseProgress.findUnique({ where: { exerciseId: def.id } });
     const revealed = row?.hintsRevealed ?? 0;
