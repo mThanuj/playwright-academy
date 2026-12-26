@@ -100,7 +100,7 @@ quiz-terminal-guided
 
 This time, follow a short terminal session in your head and work out which folder you end up in. Work it out first, writing down the folder after each command if that helps. Afterwards, you can check your answer in the practice terminal in step 3.
 
-In the session below, the first line starts with `#`. In the terminal, a line that starts with `#` is a comment: the shell ignores it. Here it tells you where the session starts.
+In the session below, the first line starts with `#`. It is a note for you, not a command, so don't type it. It tells you where the session starts.
 
 ```exercise
 quiz-terminal-challenge

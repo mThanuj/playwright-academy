@@ -54,6 +54,10 @@ Self-assessed. The academy cannot see your computer, so it cannot check whether 
 
 ## Observe: Checking the installation
 
+```callout note
+Self-assessed. The academy cannot see your computer. You decide when you have done each step.
+```
+
 Two short commands tell you whether Node.js and npm are ready. Type them into your real terminal; they work the same on every system.
 
 ### `node -v`
@@ -96,6 +100,10 @@ Not yet working? Let's look at why. Work through these fixes in order, and run `
 4. On Windows, restart your computer, then open a new terminal.
 
 ## Observe: Running a JavaScript file
+
+```callout note
+Self-assessed. The academy cannot see your computer. You decide when you have done each step.
+```
 
 Now let's write a one-line program, save it in a file, and ask Node.js to run it.
 
