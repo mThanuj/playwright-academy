@@ -2,13 +2,14 @@ import type { ComponentPropsWithoutRef } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
-// Headings in content render one level lower so the page <h1> stays unique.
+// Headings in content render one level lower so the page <h1> stays unique. Each override
+// drops react-markdown's `node` prop, which React would otherwise write to the DOM.
 const components: Components = {
-  h1: (p) => <h2 {...(p as ComponentPropsWithoutRef<'h2'>)} />,
-  h2: (p) => <h3 {...(p as ComponentPropsWithoutRef<'h3'>)} />,
-  h3: (p) => <h4 {...(p as ComponentPropsWithoutRef<'h4'>)} />,
-  h4: (p) => <h5 {...(p as ComponentPropsWithoutRef<'h5'>)} />,
-  h5: (p) => <h6 {...(p as ComponentPropsWithoutRef<'h6'>)} />,
+  h1: ({ node: _node, ...p }) => <h2 {...(p as ComponentPropsWithoutRef<'h2'>)} />,
+  h2: ({ node: _node, ...p }) => <h3 {...(p as ComponentPropsWithoutRef<'h3'>)} />,
+  h3: ({ node: _node, ...p }) => <h4 {...(p as ComponentPropsWithoutRef<'h4'>)} />,
+  h4: ({ node: _node, ...p }) => <h5 {...(p as ComponentPropsWithoutRef<'h5'>)} />,
+  h5: ({ node: _node, ...p }) => <h6 {...(p as ComponentPropsWithoutRef<'h6'>)} />,
   a: ({ href, children, node: _node, ...rest }) => {
     const external = typeof href === 'string' && href.startsWith('http');
     return external ? (

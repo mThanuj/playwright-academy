@@ -47,6 +47,8 @@ const app = createApp({
   db,
   curriculum: curriculum!,
   runner: createSandbox(),
+  port: cfg.port,
+  devUiPort: cfg.devUiPort,
   staticDir: dev ? undefined : cfg.staticDir,
 });
 const server = app.listen(cfg.port, cfg.host);

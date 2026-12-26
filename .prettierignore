@@ -9,3 +9,4 @@ apps/api/prisma/migrations
 package-lock.json
 docs/superpowers
 .claude/worktrees
+.superpowers

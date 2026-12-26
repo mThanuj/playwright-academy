@@ -45,10 +45,12 @@ async function request<S extends z.ZodType>(
   init: { method?: string; body?: unknown } = {},
 ): Promise<z.infer<S>> {
   let res: Response;
+  const method = init.method ?? 'GET';
   try {
     res = await fetch(`/api${path}`, {
-      method: init.method ?? 'GET',
-      headers: init.body === undefined ? {} : { 'content-type': 'application/json' },
+      method,
+      // The API refuses every non-GET request without this header, even one with no body.
+      headers: method === 'GET' ? {} : { 'content-type': 'application/json' },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {

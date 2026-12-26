@@ -71,4 +71,21 @@ describe('api client', () => {
     const err = (await api.health().catch((e: unknown) => e)) as ApiError;
     expect(err.code).toBe('BAD_RESPONSE');
   });
+
+  it('sends the JSON content type on every change, which the API requires', async () => {
+    const fetchMock = vi.fn(async () => new Response('null', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await api.nextHint('x').catch(() => undefined);
+    await api.health().catch(() => undefined);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/api/exercises/x/hints/next',
+      expect.objectContaining({ method: 'POST', headers: { 'content-type': 'application/json' } }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/health',
+      expect.objectContaining({ method: 'GET', headers: {} }),
+    );
+  });
 });

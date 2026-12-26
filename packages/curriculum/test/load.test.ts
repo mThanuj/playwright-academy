@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  assembleContent,
   CurriculumError,
   loadCurriculum,
   pickVariant,
@@ -64,6 +66,41 @@ describe('loadCurriculum', () => {
     const broken = structuredClone(fixtureContent) as unknown as { phases: { title: string }[] };
     broken.phases[0]!.title = '';
     expect(() => loadCurriculum(broken, fixtureGrading)).toThrow(/content\.phases\.0\.title/);
+  });
+
+  it('gives the same version for a Windows (CRLF) checkout', () => {
+    const crlf = (p: string) => readFileSync(p, 'utf8').replace(/\n/g, '\r\n');
+    const fromCrlf = loadCurriculum(fixtureContent, fixtureGrading, crlf);
+    expect(fromCrlf.version).toBe(c.version);
+    expect(fromCrlf.referenceBySlug.get('fx-reference')?.markdown).not.toContain('\r');
+  });
+});
+
+describe('assembleContent lesson schema backstop', () => {
+  // Swap in a different Markdown body for lesson A; every other file is read as usual.
+  const withLessonA = (markdown: string) =>
+    assembleContent(fixtureContent, fixtureGrading, (p) =>
+      p.endsWith('lesson-a.md') ? markdown : readFileSync(p, 'utf8'),
+    ).errors;
+
+  it('accepts the fixture lessons', () => {
+    expect(assembleContent(fixtureContent, fixtureGrading).errors).toEqual([]);
+  });
+
+  it('reports a lesson with no steps against the shared LessonSchema', () => {
+    expect(withLessonA('')).toEqual([
+      'Lesson "fx-lesson-a" (lessons/lesson-a.md): steps: Too small: expected array to have >=1 items',
+    ]);
+  });
+
+  it('reports block problems the parser lets through, with the step and block index', () => {
+    const errors = withLessonA(
+      '## Learn: Intro\n\nHello.\n\n## Guided practice: Quiz\n\n```exercise\nNot An Id\n```\n',
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(
+      /^Lesson "fx-lesson-a" \(lessons\/lesson-a\.md\): steps\[1\]\.blocks\[0\]\.exerciseId: IDs must be lowercase kebab-case/,
+    );
   });
 });
 

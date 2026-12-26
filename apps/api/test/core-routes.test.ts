@@ -5,7 +5,7 @@ import {
   ExerciseResponseSchema,
   LessonResponseSchema,
 } from '@academy/shared';
-import { createTestContext } from './helpers.ts';
+import { appPorts, createTestContext } from './helpers.ts';
 
 let ctx: Awaited<ReturnType<typeof createTestContext>>;
 beforeAll(async () => {
@@ -184,6 +184,7 @@ describe('persistence across app instances', () => {
       db: ctx.db,
       curriculum: ctx.curriculum,
       runner: { run: async () => ({ kind: 'ok', logs: [], durationMs: 0, truncated: false }) },
+      ...appPorts,
     });
     const r = await request(app2).get('/api/lessons/fx-lesson-a').expect(200);
     expect(r.body.progress.status).toBe('completed');
