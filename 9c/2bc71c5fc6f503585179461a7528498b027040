@@ -1,0 +1,36 @@
+.gitattributes
+  h_2d5efb96d9194b 1
+apps/academy/src/api/useApi.ts
+  h_2d5efb96d9194b 4-18,27-30,33
+apps/academy/src/components/Layout.tsx
+  h_2d5efb96d9194b 16-18,29-30
+apps/academy/src/components/Markdown.tsx
+  h_2d5efb96d9194b 5-6,8-12
+apps/academy/test/assessment-components.test.tsx
+  h_2d5efb96d9194b 110-115
+apps/academy/test/use-api.test.ts
+  h_2d5efb96d9194b 1-26
+packages/curriculum/src/assemble.ts
+  h_2d5efb96d9194b 3-11,37-42,69-80,87-88
+packages/curriculum/src/markdown.ts
+  h_2d5efb96d9194b 23-84,90,102-105,113-116,154,156-160,169-175,182-185
+packages/curriculum/src/validate.ts
+  h_2d5efb96d9194b 3-4,7,151-152,168-173,198,207-212
+packages/curriculum/test/load.test.ts
+  h_2d5efb96d9194b 1,4,70-104
+packages/curriculum/test/markdown.test.ts
+  h_2d5efb96d9194b 77-221,262-276
+packages/curriculum/test/validate.test.ts
+  h_2d5efb96d9194b 251-287
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "9c2bc71c5fc6f503585179461a7528498b027040",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
