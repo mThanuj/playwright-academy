@@ -3,6 +3,8 @@ import { join, resolve } from 'node:path';
 export interface AcademyConfig {
   host: '127.0.0.1';
   port: number;
+  /** Vite dev server port (apps/academy/vite.config.ts `server.port`; see scripts/dev.mjs). */
+  devUiPort: number;
   dataDir: string;
   databaseUrl: string;
   staticDir: string;
@@ -22,6 +24,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AcademyConfig 
   return {
     host: '127.0.0.1',
     port,
+    devUiPort: 5173,
     dataDir,
     databaseUrl: `file:${join(dataDir, 'academy.db')}`,
     staticDir: join(repoRoot, 'apps/academy/dist'),

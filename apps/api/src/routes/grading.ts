@@ -32,7 +32,7 @@ import { HttpError, notFound, parseBody } from '../errors.ts';
 import { assessmentInfo, gradeAssessment, toAttemptSummary } from '../grading/assessments.ts';
 import { recommendationsForFailure } from '../grading/recommend.ts';
 import { toSubmissionSummary } from '../grading/submissions.ts';
-import { requireAssessment, requireExercise } from '../lookups.ts';
+import { requireAssessment, requireLessonExercise } from '../lookups.ts';
 import { ensureLearner, exerciseStateDto } from '../progress.ts';
 
 const queryString = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
@@ -57,7 +57,7 @@ export function gradingRouter(deps: AppDeps): Router {
   });
 
   r.post('/exercises/:exerciseId/submissions', async (req, res) => {
-    const def = requireExercise(c, req.params.exerciseId);
+    const def = requireLessonExercise(c, req.params.exerciseId);
     const body: SubmissionRequest = parseBody(SubmissionRequestSchema, req.body);
     const expected = def.kind === 'js-code' ? 'code' : 'quiz';
     if (body.kind !== expected) {
@@ -148,7 +148,7 @@ export function gradingRouter(deps: AppDeps): Router {
   });
 
   r.get('/exercises/:exerciseId/solution', async (req, res) => {
-    const def = requireExercise(c, req.params.exerciseId);
+    const def = requireLessonExercise(c, req.params.exerciseId);
     const { solution } = await exerciseStateDto(deps.db, c, def.id);
     if (!solution.available) {
       throw new HttpError(403, 'SOLUTION_LOCKED', solution.reason);

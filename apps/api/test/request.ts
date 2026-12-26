@@ -1,7 +1,13 @@
 import inject from 'light-my-request';
+import { appPorts } from './helpers.ts';
 
 // Supertest-style helper that drives the Express app in-process (no listening socket), so the
 // API suite also runs where binding a local port is not allowed.
+//
+// Requests look like they come from the academy page: `Host: 127.0.0.1:<academy port>` unless a
+// test sets another Host, and `send(object)` adds `Content-Type: application/json`. The API's
+// local-origin guard refuses anything else (see src/local-origin.ts).
+const academyHost = `127.0.0.1:${appPorts.port}`;
 type Dispatch = Parameters<typeof inject>[0];
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -58,7 +64,7 @@ class TestRequest implements PromiseLike<TestResponse> {
     const res = await inject(this.#app, {
       method: this.#method,
       url: this.#url,
-      headers: this.#headers,
+      headers: { host: academyHost, ...this.#headers },
       ...(this.#payload === undefined ? {} : { payload: this.#payload }),
     });
     const isJson = String(res.headers['content-type'] ?? '').includes('application/json');

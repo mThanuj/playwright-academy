@@ -84,8 +84,11 @@ describe('assessments', () => {
       'fx-lesson-a',
       'fx-lesson-b',
     ]);
-    const ex = await request(ctx.app).get('/api/exercises/fx-js-assess').expect(200);
-    expect(ex.body.state.attempts).toBe(0);
+    // Grading an assessment never writes lesson practice state for its code task. (The lesson
+    // exercise endpoints refuse assessment-only exercises, so check the database directly.)
+    const where = { exerciseId: 'fx-js-assess' };
+    expect(await ctx.db.exerciseProgress.findUnique({ where })).toBeNull();
+    expect(await ctx.db.submission.count({ where })).toBe(0);
   });
 
   it('404s unknown assessments and attempts', async () => {
