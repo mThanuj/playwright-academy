@@ -3,11 +3,10 @@
 Last updated: 2026-12-27. Read this before changing anything that runs learner code, listens on a
 port, or serves content.
 
-The sandbox described here is the hardened one built in the sandbox fix rounds (code at commit
-`fe6e037` on its worktree branch `worktree-agent-a408ab152d0e54586`). At the time of writing it is
-**not merged to `main` yet**; `main` (`d8ab692`) still has the earlier, weaker sandbox. See
-[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Statements below about flags, limits and tests
-describe that hardened code, read from `packages/sandbox/src/index.ts`, `packages/sandbox/src/harness.mjs`
+The sandbox described here is the hardened one built in the sandbox fix rounds. It is on `main`
+(merged at `541b0a2`; the sandbox files are byte-identical to the fix-round-3 commit `fe6e037`). See
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for what has been verified. Statements below
+about flags, limits and tests describe that code, read from `packages/sandbox/src/index.ts`, `packages/sandbox/src/harness.mjs`
 and `packages/sandbox/test/*.test.ts`.
 
 Related: [ARCHITECTURE.md](ARCHITECTURE.md), [TESTING_STRATEGY.md](TESTING_STRATEGY.md),
@@ -22,7 +21,10 @@ Related: [ARCHITECTURE.md](ARCHITECTURE.md), [TESTING_STRATEGY.md](TESTING_STRAT
   not a hostile remote party. It also limits what a snippet pasted from somewhere else can do.
 - **Learner code never runs in the API process.** Every run is a separate child process with
   Node's permission model switched on.
-- **Everything binds to `127.0.0.1`.** No other computer on the network can reach the academy.
+- **The academy binds to `127.0.0.1`** (loopback). No other computer on the network can reach it.
+  In development (`npm run dev`) the Vite UI server sets no `host` in `apps/academy/vite.config.ts`,
+  so it uses Vite's default, `localhost`; that is also a loopback name, but it is not literally the
+  address `127.0.0.1` and may resolve to `::1`. It is not exposed to the network.
 
 ## Network binding and the API
 
@@ -159,29 +161,29 @@ This is the "closed routes" list of risk 3. It is not proven complete.
 
 ### How the sandbox is tested
 
-All in `packages/sandbox/test` (52 tests at `fe6e037`: 17 in `permissions.test.ts`, 35 in
+All in `packages/sandbox/test` (52 tests: 17 in `permissions.test.ts`, 35 in
 `sandbox.test.ts`), using real child processes.
 
-| Guarantee                                                                                                 | Test (name or topic)                                                                                                                                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| fs read and write, child processes, workers, network, `node:sqlite` and the parent environment are denied | "denies fs, child processes, workers, network, sqlite files, and parent env" (runs the real flags with a probe; expects `ERR_ACCESS_DENIED` and that no SQLite file appears; also checks frozen intrinsics are on)                                                                                     |
-| The flag list has the harness last and never grants write, net, child, worker or addons                   | "puts the harness path last and never grants write/net/child/worker/addons"                                                                                                                                                                                                                            |
-| Each flag is accepted by this Node with no stderr noise                                                   | "freezes host intrinsics, disables node:sqlite, and lets the harness refuse import(), with flags this Node accepts"                                                                                                                                                                                    |
-| Code generation from strings is blocked                                                                   | "blocks the Function-constructor escape" (an `EvalError`)                                                                                                                                                                                                                                              |
-| A reviewed escape chain through host errors does not work                                                 | "blocks the reviewed escape chain, so no SQLite file is written and process.kill is never reached", and the same "without --frozen-intrinsics, including from the bare constructor global"                                                                                                             |
-| Learner code only sees its own realm                                                                      | "learner code only ever sees objects from its own realm" (inherited global names, 13 routes that call Proxy traps, thrown values, timer and microtask callbacks)                                                                                                                                       |
-| Host `process` capabilities are stripped                                                                  | "strips dangerous capabilities from the host process and keeps messaging working"                                                                                                                                                                                                                      |
-| Harness functions never hand over a host error                                                            | "never hands learner code a host error from the harness's own functions, even from a stack overflow inside them"; "throws errors from its own realm for bad timer, microtask, and console input"                                                                                                       |
-| `import()` is refused with a learner-realm error                                                          | "rejects import() with a learner-realm TypeError"                                                                                                                                                                                                                                                      |
-| A result cannot be forged by planting `toJSON` on `Object.prototype`                                      | "cannot forge a passing result through toJSON ... under the shipped flags"; the same without `--frozen-intrinsics` through the bare constructor, Proxy traps and the `import()` error; and "cannot forge through the known open route, host RangeErrors near the stack limit, under the shipped flags" |
-| Timeout stops loops, endless timers, late timers, and a stuck event loop                                  | "stops a synchronous infinite loop", "stops a program whose timer never ends", "stops a timer that fires after the time limit, on the harness wall clock", "kills a child whose event loop is stuck, so the harness deadline cannot fire"                                                              |
-| The process is gone after a timeout                                                                       | "kills the child process after a timeout" (the pid no longer exists); "SIGKILLs a child that ignores its deadline and never answers" (signal is `SIGKILL`)                                                                                                                                             |
-| Memory and output limits                                                                                  | "stops a program that uses too much memory" (`memory-limit`); "stops a program that prints too much" (`output-limit`, truncated, within the cap); "stops a child that floods stdout without newlines, before the parent buffers it all"                                                                |
-| Binary globals are removed and cannot be reached                                                          | "removes binary buffers, typed arrays, Atomics, and WebAssembly", "leaves no path to them through prototypes or properties of what remains", "cannot allocate large off-heap buffers"                                                                                                                  |
-| Concurrency is limited to 2                                                                               | "never runs more children at once than maxConcurrent" (with a control run that proves the measurement sees overlap)                                                                                                                                                                                    |
-| Startup failures do not crash the server                                                                  | "resolves internal-error, without crashing, when the system is out of file handles", "resolves internal-error when spawn throws"                                                                                                                                                                       |
-| Stack overflows still report and still print                                                              | "reports infinite recursion that prints as a RangeError, well before the time limit", "keeps printing after a stack overflow that the program catches", "keeps output working when a stack overflow lands anywhere inside console.log"                                                                 |
-| Learner programs still behave normally                                                                    | "captures console.log output in order", "formats values like Node does", "waits for timers and promises", "keeps Proxy working for ordinary handlers", and error reporting tests                                                                                                                       |
+| Guarantee                                                                                                 | Test (name or topic)                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| fs read and write, child processes, workers, network, `node:sqlite` and the parent environment are denied | "denies fs, child processes, workers, network, sqlite files, and parent env" (runs the real flags with a probe; expects `ERR_ACCESS_DENIED` and that no SQLite file appears; also checks frozen intrinsics are on)                                                                                            |
+| The flag list has the harness last and never grants write, net, child, worker or addons                   | "puts the harness path last and never grants write/net/child/worker/addons"                                                                                                                                                                                                                                   |
+| Each flag is accepted by this Node with no stderr noise                                                   | "freezes host intrinsics, disables node:sqlite, and lets the harness refuse import(), with flags this Node accepts"                                                                                                                                                                                           |
+| Code generation from strings is blocked                                                                   | "blocks the Function-constructor escape" (an `EvalError`)                                                                                                                                                                                                                                                     |
+| A reviewed escape chain through host errors does not work                                                 | "blocks the reviewed escape chain, so no SQLite file is written and process.kill is never reached", and the same "without --frozen-intrinsics, including from the bare constructor global"                                                                                                                    |
+| Learner code only sees its own realm                                                                      | "learner code only ever sees objects from its own realm" (inherited global names, 13 routes that call Proxy traps, thrown values, timer and microtask callbacks)                                                                                                                                              |
+| Host `process` capabilities are stripped                                                                  | "strips dangerous capabilities from the host process and keeps messaging working"                                                                                                                                                                                                                             |
+| Harness functions never hand over a host error                                                            | "never hands learner code a host error from the harness's own functions, even from a stack overflow inside them" (covers the guarded timer, microtask and console functions; it does not exercise `refuseImport`, see risk 3); "throws errors from its own realm for bad timer, microtask, and console input" |
+| `import()` is refused with a learner-realm error                                                          | "rejects import() with a learner-realm TypeError"                                                                                                                                                                                                                                                             |
+| A result cannot be forged by planting `toJSON` on `Object.prototype`                                      | "cannot forge a passing result through toJSON ... under the shipped flags"; the same without `--frozen-intrinsics` through the bare constructor, Proxy traps and the `import()` error; and "cannot forge through the known open route, host RangeErrors near the stack limit, under the shipped flags"        |
+| Timeout stops loops, endless timers, late timers, and a stuck event loop                                  | "stops a synchronous infinite loop", "stops a program whose timer never ends", "stops a timer that fires after the time limit, on the harness wall clock", "kills a child whose event loop is stuck, so the harness deadline cannot fire"                                                                     |
+| The process is gone after a timeout                                                                       | "kills the child process after a timeout" (the pid no longer exists); "SIGKILLs a child that ignores its deadline and never answers" (signal is `SIGKILL`)                                                                                                                                                    |
+| Memory and output limits                                                                                  | "stops a program that uses too much memory" (`memory-limit`); "stops a program that prints too much" (`output-limit`, truncated, within the cap); "stops a child that floods stdout without newlines, before the parent buffers it all"                                                                       |
+| Binary globals are removed and cannot be reached                                                          | "removes binary buffers, typed arrays, Atomics, and WebAssembly", "leaves no path to them through prototypes or properties of what remains", "cannot allocate large off-heap buffers"                                                                                                                         |
+| Concurrency is limited to 2                                                                               | "never runs more children at once than maxConcurrent" (with a control run that proves the measurement sees overlap)                                                                                                                                                                                           |
+| Startup failures do not crash the server                                                                  | "resolves internal-error, without crashing, when the system is out of file handles", "resolves internal-error when spawn throws"                                                                                                                                                                              |
+| Stack overflows still report and still print                                                              | "reports infinite recursion that prints as a RangeError, well before the time limit", "keeps printing after a stack overflow that the program catches", "keeps output working when a stack overflow lands anywhere inside console.log"                                                                        |
+| Learner programs still behave normally                                                                    | "captures console.log output in order", "formats values like Node does", "waits for timers and promises", "keeps Proxy working for ordinary handlers", and error reporting tests                                                                                                                              |
 
 Content is also run through the real sandbox by `npm run content:check`, which executes every
 reference solution and every starter. The browser-level behaviour (an endless loop and a syntax error
@@ -193,7 +195,7 @@ This section is the residual-risk list from sandbox fix round 3, the final list 
 (it replaces the round 1 and round 2 lists). If a later round changes it, replace everything between
 the two comment markers and update [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
-<!-- residual-risks:start (source: sandbox fix round 3, commit fe6e037) -->
+<!-- residual-risks:start (source: sandbox fix round 3, commit fe6e037, amended with the round-3 re-review's Minor findings M-1 to M-3) -->
 
 At a glance:
 
@@ -222,9 +224,12 @@ The full list:
      - thrown values are read in the learner's realm;
      - an academy Proxy handler copies calling-realm argument lists and descriptors;
      - `import()` is refused with a learner-realm error;
-     - host functions throw only learner-realm errors.
+     - the guarded host functions (console, timers, microtasks) throw only learner-realm errors.
 
-     Tests show no host object through these routes, with and without `--frozen-intrinsics`.
+     Tests show no host object through these routes, with and without `--frozen-intrinsics`. One
+     exception to "host functions throw only learner-realm errors" is known: `refuseImport` (the
+     `import()` refusal) is itself a host function, so a stack overflow at its entry hands learner
+     code a host `RangeError` (re-review M-1).
 
    - **Direct calls that remain.** Harness code still calls learner functions directly while it
      formats console output (getters, `toString`, `toJSON`, `Symbol.toPrimitive`,
@@ -237,7 +242,10 @@ The full list:
      - the `import()` machinery: about 11 to 12 synchronous throws and 3 rejections per sweep in the
        implementer's.
 
-     The harness cannot close this, because the frames are Node's. Without `--frozen-intrinsics` it
+     Most of this route cannot be closed by the harness, because the frames are Node's. One slice
+     could be: the call into `refuseImport` is a harness frame, and moving that function into the
+     learner realm would turn its host `RangeError` into a learner-realm one (re-review M-1; not
+     done). Without `--frozen-intrinsics` it
      forges a pass (3 of 3 runs). With the flag, the plant is blocked, and a test checks that.
 
    - The list is not proven complete.
@@ -266,7 +274,10 @@ The full list:
      backstop for any route not yet found.
    - Its list may lag new V8 intrinsics, and not every reachable host object is guaranteed frozen:
      the reviewer found an unfrozen Node error prototype, reachable only through the now-closed
-     `import()` error. Node prints "Frozen intristics is an experimental feature" without
+     `import()` error, and (re-review M-2) the open route reaches an unfrozen host function, the host
+     realm's error `stack` accessor. Under the shipped flags learner code can add properties to it
+     and redefine its `name` or prototype; no forge was found, because V8 calls it natively and no
+     host code reads properties of it. Node prints "Frozen intristics is an experimental feature" without
      `--no-warnings`.
    - Keep the flag. Do not drop it without a replacement, for example the harness freezing the host
      intrinsics reachable from host errors itself.
@@ -275,7 +286,10 @@ The full list:
      timeout code (`throw { code: 'ERR_SCRIPT_EXECUTION_TIMEOUT' }`). Also, an unhandled rejection
      raised near the stack limit can be dropped by Node (the child's stderr shows
      `Exception in PromiseRejectCallback … RangeError`), so the run can end `ok`. All of these only
-     mislabel the learner's own run.
+     mislabel the learner's own run. Likewise (re-review M-3), a handled `import()` called
+     repeatedly inside a runaway recursion near the stack limit can end `runtime-error`
+     ("Modules cannot be imported in the academy sandbox."), because one of Node's host promises
+     is left unhandled and reaches the harness's `unhandledRejection` handler.
    - (b) Given a host object and no `--frozen-intrinsics`, a learner can forge a pass.
      `Object.defineProperty(<host Object.prototype>, 'toJSON', { get() { if (this && this.t === 'done') return () => ({ t: 'done', kind: 'ok' }) } })`
      rewrites the harness's `done` message. For the routes item 3 closes, both item 3 and item 5
@@ -350,8 +364,10 @@ review of that package. Lock-file changes (`package-lock.json`) are reviewed lik
 
 ## What the academy does not do
 
-No telemetry, no analytics, no CDN or other runtime requests to the internet (the editor is bundled
-locally), no AI services, no accounts. After installation it works offline.
+No telemetry, no analytics, no CDN or other runtime requests to the internet (the editor and its
+workers are bundled locally), no AI services, no accounts. Nothing in the code needs the internet at
+run time. That the app works with the network switched off has not been verified in a browser (see
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)).
 
 ## Reporting a problem
 

@@ -1,6 +1,6 @@
 # Data model
 
-Last updated: 2026-12-27 (Milestone 1 code at `d8ab692`). This document describes the content
+Last updated: 2026-12-27 (Milestone 1 code on `main` at `4752e96`). This document describes the content
 shapes, the identifiers, the database, and the values the app derives from them. Sources of truth:
 `packages/shared/src/*.ts` (public contracts), `packages/curriculum/src/schema.ts` (authoring
 shapes), `apps/api/prisma/schema.prisma` (database) and `apps/api/src/progression/*` (derived data).

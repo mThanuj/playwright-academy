@@ -1,6 +1,6 @@
 # Assessment engine
 
-Last updated: 2026-12-27 (Milestone 1 code at `d8ab692`). This document describes how the academy
+Last updated: 2026-12-27 (Milestone 1 code on `main` at `4752e96`). This document describes how the academy
 turns a learner's answer or code into feedback, a score and a recommendation. Code:
 `packages/evaluation/src` (grading), `packages/curriculum/src/public.ts` (variants),
 `apps/api/src/grading` and `apps/api/src/routes/grading.ts` (orchestration),
@@ -98,16 +98,17 @@ them side by side.
 `explainSandboxOutcome` turns an outcome into beginner explanations (`errors[]`). Syntax and runtime
 errors keep their error name, message and line number, and are matched against a rule table:
 
-| Error name       | Message pattern                             | Explanation given                                                        |
-| ---------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
-| `ReferenceError` | `x is not defined`                          | Unknown name; if you meant text, use quotes; check spelling and capitals |
-| `SyntaxError`    | `missing ) after argument list`             | An unclosed `(`, or a missing quote or comma                             |
-| `SyntaxError`    | `Unexpected end of input`                   | Something was left open: `(`, `{`, `[` or a quote                        |
-| `SyntaxError`    | `Invalid or unexpected token`               | A quote opened but not closed, or "curly" quotes copied from a document  |
-| `SyntaxError`    | `Unexpected identifier`, `string`, `number` | Two values next to each other: a missing comma, `+` or quote             |
-| `TypeError`      | `x is not a function`                       | Something was run as a function that is not one; check spelling          |
-| `EvalError`      | `Code generation from strings`              | `eval` and `new Function` are switched off in the sandbox                |
-| anything else    | (none)                                      | A generic explanation naming the error and pointing at the line number   |
+| Error name       | Message pattern                             | Explanation given                                                                                                                         |
+| ---------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `ReferenceError` | `x is not defined`                          | Unknown name; if you meant text, use quotes; check spelling and capitals                                                                  |
+| `SyntaxError`    | `missing ) after argument list`             | An unclosed `(`, or a missing quote or comma                                                                                              |
+| `SyntaxError`    | `Unexpected end of input`                   | Something was left open: `(`, `{`, `[` or a quote                                                                                         |
+| `SyntaxError`    | `Invalid or unexpected token`               | A quote opened but not closed, or "curly" quotes copied from a document                                                                   |
+| `SyntaxError`    | `Unexpected token '…'`                      | JavaScript found a symbol where it did not expect one: usually an extra or misplaced bracket; check that every `(` and `{` is closed once |
+| `SyntaxError`    | `Unexpected identifier`, `string`, `number` | Two values next to each other: a missing comma, `+` or quote                                                                              |
+| `TypeError`      | `x is not a function`                       | Something was run as a function that is not one; check spelling                                                                           |
+| `EvalError`      | `Code generation from strings`              | `eval` and `new Function` are switched off in the sandbox                                                                                 |
+| anything else    | (none)                                      | A generic explanation naming the error and pointing at the line number                                                                    |
 
 Other outcomes: `timeout` ("Your program ran for more than 3 seconds and was stopped", usually an
 endless loop or a timer that is never cleared), `memory-limit`, `output-limit` (usually a
@@ -145,9 +146,10 @@ Feedback and explanation:
 For a quiz **exercise**, each question is one requirement (`criterionId` is the question id). The
 result shows `expected` (the correct answer as option text or the first accepted text) and `actual`
 (what the learner gave). `score.percent` is the share of questions correct, rounded to a whole number,
-and `status` is `passed` when that whole number is at least the quiz's `passPercent`. (A fix on the
-sandbox branch changes this to an exact comparison, so that 6 of 7 correct, 85.7 percent, does not pass
-a mark of 86; update this paragraph when it merges.) `limitations` is empty for quizzes.
+and `status` is `passed` when the exact fraction reaches the quiz's `passPercent`
+(`100 x correct >= passPercent x questions`), so the rounding in `score.percent` never decides it:
+6 of 7 correct is shown as 86 percent but does not pass a mark of 86. `limitations` is empty for
+quizzes.
 
 ### Variants
 

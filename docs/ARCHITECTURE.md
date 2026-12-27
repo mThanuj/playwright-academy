@@ -1,7 +1,7 @@
 # Architecture
 
-Last updated: 2026-12-27 (Milestone 1 code at `d8ab692`, plus the hardened sandbox described in
-[SECURITY.md](SECURITY.md)). This document describes what is built. Anything not built yet is
+Last updated: 2026-12-27 (Milestone 1 code on `main` at `4752e96`, including the hardened sandbox
+described in [SECURITY.md](SECURITY.md)). This document describes what is built. Anything not built yet is
 labelled "planned" and points at the milestone that delivers it. The design intent is in the
 [design spec](superpowers/specs/2026-12-25-playwright-academy-design.md); where the code differs
 from the spec, the code is described here and the difference is listed in
@@ -42,8 +42,9 @@ Related: [DATA_MODEL.md](DATA_MODEL.md), [ASSESSMENT_ENGINE.md](ASSESSMENT_ENGIN
 
 - `node --watch apps/api/src/main.ts` with `ACADEMY_DEV=1`. In this mode the API does not serve the
   built web app.
-- The Vite dev server for `apps/academy` on `127.0.0.1:5173` (`strictPort`), which proxies `/api` to
-  `http://127.0.0.1:4400`.
+- The Vite dev server for `apps/academy` on port 5173 (`strictPort`). `vite.config.ts` sets no
+  `host`, so Vite uses its default, `localhost` (a loopback name; `scripts/dev.mjs` prints
+  `http://127.0.0.1:5173`). It proxies `/api` to `http://127.0.0.1:4400`.
 
 The API's local-origin guard accepts requests addressed to either port (`devUiPort`, 5173).
 
@@ -274,7 +275,7 @@ page. There is no `/practice` route yet (M3).
 | npm `allowScripts` in the root `package.json`                                                    | npm 11 blocks dependency install scripts unless approved. The approved ones are `prisma`, `@prisma/engines` and `better-sqlite3` (native database module); `fsevents` is set to `false`. See [SECURITY.md](SECURITY.md#dependency-install-scripts).                                                                                              |
 | SQLite through `better-sqlite3`                                                                  | A single file the learner can find, back up or delete. Prebuilt binaries exist for Node LTS on Windows, macOS and Linux; the learner guide has a troubleshooting section for builds that fall back to compiling.                                                                                                                                 |
 | Content as TypeScript objects plus Markdown, validated by zod                                    | Reviewable in a pull request; every id and reference is checked at start-up and by `npm run content:check`.                                                                                                                                                                                                                                      |
-| Monaco bundled from `node_modules`, workers loaded through Vite                                  | Works offline; no CDN is used at runtime. The editor chunk is large, so the Vite chunk size warning limit is raised.                                                                                                                                                                                                                             |
+| Monaco bundled from `node_modules`, workers loaded through Vite                                  | No CDN is used at runtime, so the editor does not need the internet (not yet verified in a browser with the network off). The editor chunk is large, so the Vite chunk size warning limit is raised.                                                                                                                                             |
 | API route tests run in process (`light-my-request`), not on a socket                             | They run in environments that forbid listening on a port. Only the launcher tests and e2e need a real port. See [TESTING_STRATEGY.md](TESTING_STRATEGY.md).                                                                                                                                                                                      |
 | The practice listener (`:4500`) starts in M3, not M1                                             | No empty server in M1. When it arrives it is a second origin so learner Playwright tests cannot touch academy progress. See [PRACTICE_ENVIRONMENTS.md](PRACTICE_ENVIRONMENTS.md).                                                                                                                                                                |
 
