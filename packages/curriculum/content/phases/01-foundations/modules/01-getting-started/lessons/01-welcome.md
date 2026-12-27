@@ -113,9 +113,9 @@ Each exercise lists "What will be checked" before you start. After checking, you
 
 ### Hints and solutions
 
-In a code exercise, click "Show hint" if you are stuck. Hints appear one at a time, gentlest first. Each hint you reveal is recorded in your progress, but a hint never lowers your score or locks anything.
+In any exercise, quiz or code, click "Show hint" if you are stuck. Hints appear one at a time, gentlest first. Each hint you reveal is recorded in your progress, but a hint never lowers your score or locks anything.
 
-Each code exercise also has a reference solution: a worked answer with an explanation. It becomes available after you pass, after 3 attempts, or after you have revealed every hint. If you have not passed yet, the academy first asks whether you would like to try once more: working something out yourself is what makes it stick.
+Every exercise also has a reference solution: a worked answer with an explanation. It becomes available after you pass, after 3 attempts, or after you have revealed every hint. If you have not passed yet, the academy first asks whether you would like to try once more: working something out yourself is what makes it stick.
 
 ### Nothing is locked
 

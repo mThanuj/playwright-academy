@@ -48,7 +48,9 @@ export function ReferencePageView() {
   return (
     <>
       <PageHeader title={data.page.title} description={data.page.summary} />
-      <Markdown headingIds>{data.page.markdown}</Markdown>
+      <Markdown headingIds headingOffset={0}>
+        {data.page.markdown}
+      </Markdown>
       {backLink}
     </>
   );

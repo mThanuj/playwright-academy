@@ -1,7 +1,6 @@
 import type {
   ExerciseStateDto,
   PublicJsExercise,
-  ReferenceSolution,
   RunResponse,
   SubmissionResponse,
 } from '@academy/shared';
@@ -12,10 +11,9 @@ import { primaryButton, secondaryButton } from '../buttons.ts';
 import { ConfirmDialog } from '../ConfirmDialog.tsx';
 import { CodeEditor } from '../editor/CodeEditor.tsx';
 import { ErrorState } from '../States.tsx';
-import { HintsPanel } from './HintsPanel.tsx';
 import { ResultPanel } from './ResultPanel.tsx';
 import { RunOutput } from './RunOutput.tsx';
-import { SolutionPanel } from './SolutionPanel.tsx';
+import { useExerciseHelp } from './useExerciseHelp.tsx';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
 const SAVE_TEXT: Record<SaveStatus, string> = {
@@ -39,12 +37,10 @@ export function CodeExercise(props: {
   const [run, setRun] = useState<RunResponse | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const [submission, setSubmission] = useState<SubmissionResponse | undefined>(undefined);
-  const [hinting, setHinting] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
-  const [confirmingSolution, setConfirmingSolution] = useState(false);
-  const [loadingSolution, setLoadingSolution] = useState(false);
-  const [solution, setSolution] = useState<ReferenceSolution | undefined>(undefined);
   const [error, setError] = useState<ApiError | undefined>(undefined);
+  // Set for the whole of a run, so a keyboard shortcut cannot start a second one meanwhile.
+  const runInFlight = useRef(false);
 
   // Autosave: the latest unsaved code waits in a ref until the debounce timer fires.
   const pending = useRef<string | undefined>(undefined);
@@ -97,8 +93,14 @@ export function CodeExercise(props: {
   }
 
   async function runCode() {
-    const result = await guarded(setRunning, () => api.run(code));
-    if (result) setRun(result);
+    if (runInFlight.current) return;
+    runInFlight.current = true;
+    try {
+      const result = await guarded(setRunning, () => api.run(code));
+      if (result) setRun(result);
+    } finally {
+      runInFlight.current = false;
+    }
   }
 
   async function submitCode() {
@@ -117,30 +119,7 @@ export function CodeExercise(props: {
     void flushDraft();
   }
 
-  async function showHint() {
-    const result = await guarded(setHinting, () => api.nextHint(exercise.id));
-    if (!result) return;
-    onState({ ...state, hintsRevealed: [...state.hintsRevealed, result.hint] });
-    // Revealing a hint can change whether the solution may be shown; refresh quietly.
-    void api
-      .exercise(exercise.id)
-      .then((r) => onState(r.state))
-      .catch(() => undefined);
-  }
-
-  async function fetchSolution(confirm: boolean) {
-    setConfirmingSolution(false);
-    const result = await guarded(setLoadingSolution, () => api.solution(exercise.id, confirm));
-    if (result) setSolution(result.solution);
-  }
-
-  function requestSolution() {
-    if (state.solution.requiresConfirmation) setConfirmingSolution(true);
-    else void fetchSolution(false);
-  }
-
-  const revealed = state.hintsRevealed.length;
-  const allHints = revealed >= exercise.hintCount;
+  const help = useExerciseHelp({ exercise, state, onState, guarded });
 
   return (
     <div className="space-y-4">
@@ -174,24 +153,9 @@ export function CodeExercise(props: {
         <button type="button" className={secondaryButton} onClick={() => setConfirmingReset(true)}>
           Reset
         </button>
-        <button
-          type="button"
-          className={secondaryButton}
-          disabled={allHints || hinting}
-          onClick={() => void showHint()}
-        >
-          {allHints ? 'All hints shown' : `Show hint ${revealed + 1} of ${exercise.hintCount}`}
-        </button>
-        <button
-          type="button"
-          className={secondaryButton}
-          disabled={!state.solution.available || loadingSolution || solution !== undefined}
-          onClick={requestSolution}
-        >
-          Show solution
-        </button>
+        {help.buttons}
       </div>
-      {!state.solution.available ? <p className="note">{state.solution.reason}</p> : null}
+      {help.lockedNote}
 
       {confirmingReset ? (
         <ConfirmDialog
@@ -207,14 +171,7 @@ export function CodeExercise(props: {
 
       {error ? <ErrorState error={error} /> : null}
       <div aria-live="polite">{run ? <RunOutput run={run} /> : null}</div>
-      <HintsPanel hints={state.hintsRevealed} />
-      <SolutionPanel
-        exerciseTitle={exercise.title}
-        confirming={confirmingSolution ? { reason: state.solution.reason } : undefined}
-        solution={solution}
-        onCancel={() => setConfirmingSolution(false)}
-        onConfirm={() => void fetchSolution(true)}
-      />
+      {help.panels}
       {submission ? (
         <ResultPanel result={submission.result} submissionId={submission.submissionId} />
       ) : null}

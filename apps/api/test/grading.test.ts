@@ -147,3 +147,61 @@ describe('solutions', () => {
     expect(ok.body.solution.code).toBe('console.log("Hello");\n');
   });
 });
+
+// Lesson quizzes use the same hint and solution endpoints and policy as code exercises.
+describe('quiz hints and solution', () => {
+  const quizAnswers = [
+    { questionId: 'fx-q-single', variantIndex: 0, answer: ['a'] },
+    { questionId: 'fx-q-multi', variantIndex: 0, answer: ['a', 'c'] },
+    { questionId: 'fx-q-fill', variantIndex: 0, answer: ['pwd'] },
+  ];
+
+  it('serves hints one at a time, then the solution after confirmation', async () => {
+    const before = await request(ctx.app).get('/api/exercises/fx-quiz-a').expect(200);
+    expect(before.body.state.solution).toMatchObject({ available: false });
+    await request(ctx.app).get('/api/exercises/fx-quiz-a/solution').expect(403);
+
+    const hint = await request(ctx.app)
+      .post('/api/exercises/fx-quiz-a/hints/next')
+      .send({})
+      .expect(200);
+    expect(hint.body).toEqual({
+      hint: { index: 0, markdown: 'Read each option carefully.' },
+      hintsRevealed: 1,
+      hintCount: 1,
+    });
+    const more = await request(ctx.app)
+      .post('/api/exercises/fx-quiz-a/hints/next')
+      .send({})
+      .expect(409);
+    expect(more.body.error.code).toBe('NO_MORE_HINTS');
+
+    const after = await request(ctx.app).get('/api/exercises/fx-quiz-a').expect(200);
+    expect(after.body.state.hintsRevealed).toEqual([
+      { index: 0, markdown: 'Read each option carefully.' },
+    ]);
+    expect(after.body.state.solution).toMatchObject({
+      available: true,
+      requiresConfirmation: true,
+    });
+    const confirm = await request(ctx.app).get('/api/exercises/fx-quiz-a/solution').expect(409);
+    expect(confirm.body.error.code).toBe('CONFIRMATION_REQUIRED');
+    const ok = await request(ctx.app)
+      .get('/api/exercises/fx-quiz-a/solution?confirm=true')
+      .expect(200);
+    expect(ok.body.solution).toEqual({
+      explanation: 'See each answer explanation.',
+      alternatives: 'None.',
+      commonMistakes: 'Rushing.',
+    });
+  });
+
+  it('unlocks the solution without confirmation once the quiz is passed', async () => {
+    const r = await request(ctx.app)
+      .post('/api/exercises/fx-quiz-a/submissions')
+      .send({ kind: 'quiz', answers: quizAnswers })
+      .expect(201);
+    expect(r.body.state.solution).toMatchObject({ available: true, requiresConfirmation: false });
+    await request(ctx.app).get('/api/exercises/fx-quiz-a/solution').expect(200);
+  });
+});

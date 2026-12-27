@@ -4,7 +4,7 @@ import type { AssessmentResultResponse, EvaluationResult } from '@academy/shared
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { Markdown } from '../src/components/Markdown.tsx';
+import { headingLevel, Markdown } from '../src/components/Markdown.tsx';
 import { AssessmentResultView } from '../src/pages/assessment/AssessmentResultView.tsx';
 
 const html = (el: React.ReactElement) => renderToStaticMarkup(<MemoryRouter>{el}</MemoryRouter>);
@@ -112,5 +112,20 @@ describe('Markdown headingIds', () => {
     for (const h of ['<h2>A</h2>', '<h3>B</h3>', '<h4>C</h4>', '<h5>D</h5>', '<h6>E</h6>'])
       expect(out).toContain(h);
     expect(out).not.toContain('node=');
+  });
+  it('renders reference pages without the offset, so ## is an h2 under the page h1', () => {
+    const out = html(
+      <Markdown headingIds headingOffset={0}>
+        {'## A\n\n### Absolute path\n\n#### Deeper'}
+      </Markdown>,
+    );
+    expect(out).toContain('<h2 id="a">A</h2>');
+    expect(out).toContain('<h3 id="absolute-path">Absolute path</h3>');
+    expect(out).toContain('<h4 id="deeper">Deeper</h4>');
+    expect(out).not.toContain('node=');
+  });
+  it('maps Markdown depth to a heading level that never takes the page h1', () => {
+    expect([1, 2, 3, 4, 5, 6].map((d) => headingLevel(d, 1))).toEqual([2, 3, 4, 5, 6, 6]);
+    expect([1, 2, 3, 4, 5, 6].map((d) => headingLevel(d, 0))).toEqual([2, 2, 3, 4, 5, 6]);
   });
 });

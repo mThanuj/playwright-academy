@@ -11,6 +11,7 @@ import { linkClass } from '../DashboardPage.tsx';
 import { BlockRenderer } from './BlockRenderer.tsx';
 import { stepHeading, StepNav } from './StepNav.tsx';
 import { useLessonHeartbeat } from './useLessonHeartbeat.ts';
+import { withProgress } from './workspace.ts';
 
 /** The next lesson's title is not part of the lesson response, so look it up in the curriculum. */
 function NextLessonLink(props: { lessonId: string }) {
@@ -33,8 +34,23 @@ export function LessonPage() {
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState<ApiError | undefined>(undefined);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const completeRef = useRef<HTMLParagraphElement>(null);
   const moved = useRef(false);
+  const justCompleted = useRef(false);
+  // The lesson on screen, for requests that resolve after the learner has moved to another one.
+  const currentLesson = useRef(lessonId);
+  useEffect(() => {
+    currentLesson.current = lessonId;
+  }, [lessonId]);
   useLessonHeartbeat(lessonId);
+
+  // Another lesson starts without the previous lesson's completion state.
+  const [shownLesson, setShownLesson] = useState(lessonId);
+  if (shownLesson !== lessonId) {
+    setShownLesson(lessonId);
+    setCompleting(false);
+    setCompleteError(undefined);
+  }
 
   const stepParam = Number(searchParams.get('step'));
   const stepCount = data?.lesson.steps.length ?? 0;
@@ -43,6 +59,7 @@ export function LessonPage() {
       ? stepParam - 1
       : (data?.progress.lastStepIndex ?? 0);
   const stepIndex = Math.max(0, Math.min(requested, stepCount - 1));
+  const completed = data?.progress.status === 'completed';
 
   // After the learner picks a step, bring its heading into view and move focus there.
   useEffect(() => {
@@ -51,6 +68,13 @@ export function LessonPage() {
     headingRef.current?.scrollIntoView({ block: 'start' });
     headingRef.current?.focus();
   }, [stepIndex]);
+
+  // "Mark lesson complete" removes itself, so move focus to the message that replaces it.
+  useEffect(() => {
+    if (!justCompleted.current || !completed) return;
+    justCompleted.current = false;
+    completeRef.current?.focus();
+  }, [completed]);
 
   if (loading && !data) {
     return (
@@ -73,7 +97,9 @@ export function LessonPage() {
   const step = lesson.steps[stepIndex];
   if (!step) return null;
   const isLast = stepIndex === lesson.steps.length - 1;
-  const completed = progress.status === 'completed';
+  const codeExerciseIds = new Set(
+    data.exercises.filter((e) => e.kind === 'js-code').map((e) => e.id),
+  );
 
   function goToStep(index: number) {
     moved.current = true;
@@ -84,20 +110,22 @@ export function LessonPage() {
       : { status: 'in-progress' as const, lastStepIndex: index };
     api
       .updateLessonProgress(lessonId, update)
-      .then((p) => setData((d) => (d ? { ...d, progress: p } : d)))
+      .then((p) => setData((d) => withProgress(d, lessonId, p)))
       .catch(() => undefined);
   }
 
   async function markComplete() {
+    const id = lessonId;
     setCompleting(true);
     setCompleteError(undefined);
     try {
-      const p = await api.updateLessonProgress(lessonId, { status: 'completed' });
-      setData((d) => (d ? { ...d, progress: p } : d));
+      const p = await api.updateLessonProgress(id, { status: 'completed' });
+      if (currentLesson.current === id) justCompleted.current = true;
+      setData((d) => withProgress(d, id, p));
     } catch (e) {
-      setCompleteError(toApiError(e));
+      if (currentLesson.current === id) setCompleteError(toApiError(e));
     } finally {
-      setCompleting(false);
+      if (currentLesson.current === id) setCompleting(false);
     }
   }
 
@@ -139,7 +167,7 @@ export function LessonPage() {
         </p>
       ) : null}
 
-      <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
+      <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-10">
         <StepNav steps={lesson.steps} current={stepIndex} onSelect={goToStep} />
         <div className="min-w-0">
           <h2
@@ -149,7 +177,7 @@ export function LessonPage() {
           >
             {stepHeading(step)}
           </h2>
-          <BlockRenderer key={stepIndex} blocks={step.blocks} />
+          <BlockRenderer key={stepIndex} blocks={step.blocks} codeExerciseIds={codeExerciseIds} />
 
           <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-line pt-5">
             <button
@@ -187,7 +215,12 @@ export function LessonPage() {
           ) : null}
           {isLast && completed ? (
             <div className="mt-4 space-y-2">
-              <p role="status" className="font-semibold text-success">
+              <p
+                ref={completeRef}
+                role="status"
+                tabIndex={-1}
+                className="font-semibold text-success"
+              >
                 Lesson complete
               </p>
               <p>

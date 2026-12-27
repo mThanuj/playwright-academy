@@ -5,17 +5,17 @@ import { PageHeader } from '../../components/PageHeader.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { linkClass } from '../DashboardPage.tsx';
 import { AssessmentResultView } from './AssessmentResultView.tsx';
+import { notSubmittedAssessmentId } from './attempt.ts';
 
-/** The 409 response does not say which assessment the attempt belongs to, so look it up. */
-function NotSubmitted(props: { attemptId: string }) {
-  const { data } = useApi(() => api.assessmentAttempts(), []);
-  const assessmentId = data?.attempts.find((a) => a.id === props.attemptId)?.assessmentId;
+/** The 409 response names the attempt's assessment in its details, so link back to it. */
+function NotSubmitted(props: { assessmentId: string | undefined }) {
+  const { assessmentId } = props;
   return (
     <div className="rounded-lg border border-dashed border-line p-6">
       <p className="font-medium text-ink">This attempt was started but not submitted.</p>
       <p className="mt-2">
         {assessmentId ? (
-          <Link to={`/assessments/${assessmentId}`} className={linkClass}>
+          <Link to={`/assessments/${encodeURIComponent(assessmentId)}`} className={linkClass}>
             Go to the assessment
           </Link>
         ) : (
@@ -39,7 +39,9 @@ export function AssessmentAttemptPage() {
     <>
       <PageHeader title="Assessment attempt" />
       {loading && !data ? <LoadingState /> : null}
-      {error?.code === 'NOT_SUBMITTED' ? <NotSubmitted attemptId={attemptId} /> : null}
+      {error?.code === 'NOT_SUBMITTED' ? (
+        <NotSubmitted assessmentId={notSubmittedAssessmentId(error)} />
+      ) : null}
       {error && error.code !== 'NOT_SUBMITTED' ? (
         <ErrorState error={error} onRetry={reload} />
       ) : null}
