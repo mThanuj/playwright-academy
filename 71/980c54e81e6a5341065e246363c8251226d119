@@ -1,0 +1,35 @@
+docs/ARCHITECTURE.md
+  s_839f513c1c9879::t_8bd96691053e64 3-4,45-47,278
+docs/ASSESSMENT_ENGINE.md
+  s_839f513c1c9879::t_48d26e52b70104 3,101-111,149-152
+docs/DATA_MODEL.md
+  s_09128fe44fea16::t_5e337052030ca6 3
+docs/IMPLEMENTATION_STATUS.md
+  s_839f513c1c9879::t_593398c863c874 3,8-9,23,25-27,29-49,55-64,88-92,96-101,105-115,119-121,140-145,150-154
+docs/SECURITY.md
+  s_839f513c1c9879::t_ad7858ba8b84f2 6-9,24-27,164,167-186,198,227,229-232,245-248,277-280,289-292,367-370
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "71980c54e81e6a5341065e246363c8251226d119",
+  "prompts": {},
+  "sessions": {
+    "s_09128fe44fea16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-aa78b79a9bf72f99c",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_839f513c1c9879": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28bb083a-69ff-4f55-8e79-9501c3f36bec",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
