@@ -1,0 +1,18 @@
+tests/e2e/assessment.spec.ts
+  h_2d5efb96d9194b 6,28-29
+tests/e2e/feedback.spec.ts
+  h_2d5efb96d9194b 11-16
+tests/e2e/playwright.config.ts
+  h_2d5efb96d9194b 12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "e01a9f6d3479c406e70d94009aba20e8e9710e1c",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
