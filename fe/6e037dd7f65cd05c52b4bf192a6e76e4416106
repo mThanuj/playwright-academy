@@ -1,0 +1,18 @@
+packages/sandbox/src/harness.mjs
+  h_2d5efb96d9194b 14-21,25-30,211-212,469-477,480
+packages/sandbox/src/index.ts
+  h_2d5efb96d9194b 17-23,48
+packages/sandbox/test/permissions.test.ts
+  h_2d5efb96d9194b 16-17,89,91-95,183,347-350,369-420,458-512
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "fe6e037dd7f65cd05c52b4bf192a6e76e4416106",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
