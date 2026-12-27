@@ -5,7 +5,7 @@ import type {
   RunResponse,
 } from '@academy/shared';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useBlocker, useParams } from 'react-router';
 import { api, type ApiError } from '../../api/client.ts';
 import { toApiError } from '../../api/toApiError.ts';
 import { useApi } from '../../api/useApi.ts';
@@ -21,6 +21,7 @@ import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { formatDateTime, formatPercent } from '../../lib/format.ts';
 import { linkClass } from '../DashboardPage.tsx';
 import { AssessmentResultView } from './AssessmentResultView.tsx';
+import { countUnanswered, hasUnsavedAnswers, leavesPage } from './attempt.ts';
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
@@ -119,6 +120,12 @@ function AttemptView(props: {
   const [unanswered, setUnanswered] = useState<number | undefined>(undefined);
   const [error, setError] = useState<ApiError | undefined>(undefined);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // Tasks with a run in flight, so the keyboard shortcut cannot start a second run of one.
+  const runsInFlight = useRef(new Set<string>());
+
+  // Answers are only saved on submit, so ask before an in-app link leaves the page with them.
+  const unsaved = hasUnsavedAnswers(attempt, answers, code);
+  const blocker = useBlocker((args) => unsaved && leavesPage(args));
 
   // Move focus to the start of the attempt so keyboard and screen-reader users land on it.
   useEffect(() => {
@@ -131,16 +138,6 @@ function AttemptView(props: {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, []);
-
-  function countUnanswered(): number {
-    const questions = attempt.questions.filter((q) =>
-      (answers[q.id] ?? []).every((a) => a.trim() === ''),
-    ).length;
-    const tasks = attempt.exercises.filter(
-      (e) => (code[e.id] ?? e.starterCode).trim() === e.starterCode.trim(),
-    ).length;
-    return questions + tasks;
-  }
 
   async function submit() {
     setUnanswered(undefined);
@@ -164,12 +161,14 @@ function AttemptView(props: {
   }
 
   function requestSubmit() {
-    const missing = countUnanswered();
+    const missing = countUnanswered(attempt, answers, code);
     if (missing > 0) setUnanswered(missing);
     else void submit();
   }
 
   async function runTask(exerciseId: string) {
+    if (runsInFlight.current.has(exerciseId)) return;
+    runsInFlight.current.add(exerciseId);
     setRunning(exerciseId);
     setError(undefined);
     try {
@@ -178,6 +177,7 @@ function AttemptView(props: {
     } catch (e) {
       setError(toApiError(e));
     } finally {
+      runsInFlight.current.delete(exerciseId);
       setRunning(undefined);
     }
   }
@@ -281,8 +281,26 @@ function AttemptView(props: {
           confirmLabel="Submit anyway"
           onCancel={() => setUnanswered(undefined)}
           onConfirm={() => void submit()}
+          fallbackFocus={() => headingRef.current}
         >
           <p>You haven&apos;t answered {count(unanswered, 'item')}. Submit anyway?</p>
+        </ConfirmDialog>
+      ) : null}
+
+      {blocker.state === 'blocked' ? (
+        <ConfirmDialog
+          title="Leave the assessment?"
+          cancelLabel="Stay and keep my answers"
+          confirmLabel="Leave and lose my answers"
+          onCancel={() => blocker.reset()}
+          onConfirm={() => blocker.proceed()}
+          fallbackFocus={() => headingRef.current}
+        >
+          <p>
+            Your answers are only saved when you submit the assessment. If you leave this page now,
+            the answers you have given in this attempt will be lost.
+          </p>
+          <p>You can stay and finish, or leave and start a new attempt whenever you like.</p>
         </ConfirmDialog>
       ) : null}
     </div>

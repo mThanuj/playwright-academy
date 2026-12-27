@@ -41,7 +41,7 @@ export function ResultPanel(props: {
     <section
       role="region"
       aria-label="Results"
-      className="space-y-4 rounded-md border border-line bg-raised p-4"
+      className="@container space-y-4 rounded-md border border-line bg-raised p-4"
     >
       <Heading ref={headingRef} tabIndex={-1} className={`text-xl font-semibold ${tone}`}>
         {props.headingPrefix}
@@ -64,7 +64,7 @@ export function ResultPanel(props: {
                   </p>
                   {r.message ? <p className="text-muted">{r.message}</p> : null}
                   {r.status === 'not-met' && r.expected !== undefined && r.actual !== undefined ? (
-                    <div className="mt-2 grid gap-3 md:grid-cols-2">
+                    <div className="mt-2 grid gap-3 @md:grid-cols-2">
                       <div>
                         <p className="note mb-1">Expected</p>
                         <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border border-line bg-sunken p-2 font-mono text-sm">

@@ -1,7 +1,11 @@
 import request from './request.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { pickVariant } from '@academy/curriculum';
-import { AssessmentResultResponseSchema, AssessmentStartResponseSchema } from '@academy/shared';
+import {
+  ApiErrorSchema,
+  AssessmentResultResponseSchema,
+  AssessmentStartResponseSchema,
+} from '@academy/shared';
 import { createTestContext } from './helpers.ts';
 
 let ctx: Awaited<ReturnType<typeof createTestContext>>;
@@ -89,6 +93,22 @@ describe('assessments', () => {
     const where = { exerciseId: 'fx-js-assess' };
     expect(await ctx.db.exerciseProgress.findUnique({ where })).toBeNull();
     expect(await ctx.db.submission.count({ where })).toBe(0);
+  });
+
+  it('names the assessment when an attempt has not been submitted', async () => {
+    const start = AssessmentStartResponseSchema.parse(
+      (await request(ctx.app).post('/api/assessments/fx-assessment-1/attempts').send({})).body,
+    );
+    const r = await request(ctx.app)
+      .get(`/api/assessments/attempts/${start.attemptId}`)
+      .expect(409);
+    expect(ApiErrorSchema.parse(r.body)).toEqual({
+      error: {
+        code: 'NOT_SUBMITTED',
+        message: 'This attempt has not been submitted yet, so there are no results to show.',
+        details: { assessmentId: 'fx-assessment-1' },
+      },
+    });
   });
 
   it('404s unknown assessments and attempts', async () => {

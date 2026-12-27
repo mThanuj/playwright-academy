@@ -80,7 +80,7 @@ const lessonQuestions: QuestionDefinition[] = [
     competencyIds: ['automation-concepts'],
     variants: [
       {
-        prompt: 'You are stuck on a code exercise, so you click "Show hint". What happens?',
+        prompt: 'You are stuck on an exercise, so you click "Show hint". What happens?',
         options: [
           { id: 'a', text: 'The full solution appears straight away' },
           { id: 'b', text: 'Your score for the exercise drops to zero' },

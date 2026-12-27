@@ -214,10 +214,12 @@ export function gradingRouter(deps: AppDeps): Router {
     });
     if (!row) throw notFound('that assessment attempt');
     if (!row.submittedAt || !row.result) {
+      // The details name the assessment, so the page can link back to it.
       throw new HttpError(
         409,
         'NOT_SUBMITTED',
         'This attempt has not been submitted yet, so there are no results to show.',
+        { assessmentId: row.assessmentId },
       );
     }
     res.json(AssessmentResultResponseSchema.parse(JSON.parse(row.result)));

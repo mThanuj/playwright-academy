@@ -42,9 +42,18 @@ export function CodeEditor(props: {
   useEffect(() => {
     runRef.current = props.onRunShortcut;
   });
+  const hasRunShortcut = props.onRunShortcut !== undefined;
 
   const onMount: OnMount = (editor, monaco) => {
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current?.());
+    if (!hasRunShortcut) return;
+    // An action belongs to this editor only and is disposed with it. (addCommand binds the key
+    // for every editor on the page, so the last editor to mount would win.)
+    editor.addAction({
+      id: 'academy.run-code',
+      label: 'Run code',
+      keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
+      run: () => runRef.current?.(),
+    });
   };
 
   const fallback = (

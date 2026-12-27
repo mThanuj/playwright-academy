@@ -55,6 +55,7 @@ export function ExerciseBlock(props: { exerciseId: string }) {
         <QuizExercise
           exercise={exercise}
           questions={data.questions}
+          state={state}
           onState={(s) => setData((d) => (d ? { ...d, state: s } : d))}
           onTryAgain={reload}
           refreshing={loading}

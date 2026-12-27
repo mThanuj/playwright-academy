@@ -1,4 +1,5 @@
 import type { ReferenceSolution } from '@academy/shared';
+import { useEffect, useRef } from 'react';
 import { CodeEditor } from '../editor/CodeEditor.tsx';
 import { ConfirmDialog } from '../ConfirmDialog.tsx';
 import { Markdown } from '../Markdown.tsx';
@@ -12,6 +13,11 @@ export function SolutionPanel(props: {
   onConfirm: () => void;
 }) {
   const { solution } = props;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // The "Show solution" button is disabled once the solution is shown, so move focus to it.
+  useEffect(() => {
+    if (solution) headingRef.current?.focus();
+  }, [solution]);
   return (
     <>
       {props.confirming ? (
@@ -21,13 +27,20 @@ export function SolutionPanel(props: {
           confirmLabel="Show solution"
           onCancel={props.onCancel}
           onConfirm={props.onConfirm}
+          fallbackFocus={() => headingRef.current}
         >
           <p>{props.confirming.reason}</p>
         </ConfirmDialog>
       ) : null}
       {solution ? (
         <div className="space-y-4 rounded-md border border-line bg-sunken p-4">
-          <h4 className="text-sm font-semibold uppercase tracking-wide text-muted">Solution</h4>
+          <h4
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-sm font-semibold uppercase tracking-wide text-muted"
+          >
+            Solution
+          </h4>
           {solution.code !== undefined ? (
             <CodeEditor
               value={solution.code}
