@@ -1,0 +1,31 @@
+docs/ARCHITECTURE.md
+  s_09128fe44fea16::t_7842454437e55d 1-307
+docs/ASSESSMENT_ENGINE.md
+  s_09128fe44fea16::t_7400d6a5e91657 1-267
+docs/DATA_MODEL.md
+  s_09128fe44fea16::t_a8734a536240f0 1-187
+docs/IMPLEMENTATION_STATUS.md
+  s_09128fe44fea16::t_de538ceb529c9b 1-145
+docs/PRACTICE_ENVIRONMENTS.md
+  s_09128fe44fea16::t_899f83be263ce2 1-84
+docs/SECURITY.md
+  s_09128fe44fea16::t_45116ae01222e1 1-364
+docs/TESTING_STRATEGY.md
+  s_09128fe44fea16::t_f9145c1abba9f3 1-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "4ee2b6d45fd20489fe270bdb8f21cb0168bd110b",
+  "prompts": {},
+  "sessions": {
+    "s_09128fe44fea16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-aa78b79a9bf72f99c",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
