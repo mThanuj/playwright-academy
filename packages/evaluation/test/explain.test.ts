@@ -11,6 +11,14 @@ describe('explainError', () => {
   it('explains an unclosed bracket', () => {
     expect(explainError('SyntaxError', 'missing ) after argument list')).toMatch(/\(/);
   });
+  it('explains an extra or misplaced bracket or symbol', () => {
+    for (const token of [')', '}']) {
+      const text = explainError('SyntaxError', `Unexpected token '${token}'`);
+      expect(text).toContain(`\`${token}\``);
+      expect(text).toMatch(/extra or misplaced/);
+      expect(text).not.toMatch(/^JavaScript stopped with a/);
+    }
+  });
   it('explains an unexpected end of input', () => {
     expect(explainError('SyntaxError', 'Unexpected end of input')).toMatch(/closed/);
   });

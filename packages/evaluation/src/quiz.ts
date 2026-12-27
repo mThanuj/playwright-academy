@@ -122,9 +122,11 @@ export function evaluateQuizSubmission(args: {
 
   const earned = requirements.filter((r) => r.status === 'met').length;
   const possible = requirements.length;
+  // Compare exact values: 6/7 is 85.7%, which is shown as 86% but must not pass a mark of 86.
+  const passed = possible > 0 && 100 * earned >= exercise.passPercent * possible;
   const percent = Math.round((100 * earned) / possible);
   return {
-    status: percent >= exercise.passPercent ? 'passed' : 'failed',
+    status: passed ? 'passed' : 'failed',
     score: { percent, breakdown: [{ category: 'correctness', earned, possible }] },
     requirements,
     errors: [],
