@@ -188,11 +188,20 @@ it. Each problem is printed as a plain sentence naming the item. The rule famili
 `content.modules.0.lessons.1.title`. Wrong types, missing fields, empty text, bad IDs, numbers out
 of range, empty required lists.
 
-**Lesson files.** The file cannot be read; content before the first step heading; a heading that does
+**Lesson files.** Messages are prefixed `Lesson "<id>" (<file>): Line N: ...`, so you can find the
+spot. The file cannot be read; content before the first step heading; a heading that does
 not start with a known label and a colon; a `# ` heading; an unclosed fence; an empty step, empty
 callout, or empty example; an unknown callout tone; an unknown diagram or widget name; an exercise
 fence without an ID; a nested fence that would end its block early (the message says how many
 backticks to use).
+
+**Lesson schema check.** After parsing, the finished lesson is checked once more against the same
+schema the browser uses, and any mismatch is reported as
+`Lesson "<id>" (<file>): <path>: <message>`, for example `steps[2].blocks[0].code: ...`. This stops a
+lesson that the parser accepted but the browser would reject.
+
+**Reference pages.** A page whose Markdown file cannot be read:
+`Reference page "<slug>": cannot read <file>.`
 
 **Uniqueness.** A repeated ID among phases, competencies, modules, lessons, exercises, questions,
 assessments, reference slugs, graders, and answer keys; a repeated option ID; a repeated acceptance

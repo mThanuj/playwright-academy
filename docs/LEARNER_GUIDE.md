@@ -110,8 +110,13 @@ The academy lives in a public repository (an online home for a project's files) 
    - **macOS:** double-click the file.
    - **Linux:** right-click the file and choose **Extract Here** (or use your file manager's
      equivalent).
-5. You now have a folder named `playwright-academy-main`. You can move it anywhere you like, for
-   example into your Documents folder. Choose a place you will remember.
+5. You now have a folder named `playwright-academy-main`. **On Windows there are often two of them,
+   one inside the other**: `playwright-academy-main\playwright-academy-main`. The academy folder is
+   the one that contains the file `package.json` and folders such as `apps` and `packages`. Open the
+   folder, and if all you see inside is one more folder with the same name, open that one too. The
+   folder that shows `package.json` is the one to use.
+6. You can move that folder anywhere you like, for example into your Documents folder. Choose a
+   place you will remember.
 
 ### Option B: git clone (if you already use git)
 
@@ -162,8 +167,23 @@ and `packages`:
 apps   docs   package.json   packages   README.md   ...
 ```
 
-If you do not see `package.json`, you are in the wrong folder. Go up or down with `cd` until you
-find it, or repeat the steps above.
+If you do not see `package.json`, you are in the wrong folder. The most common reason is the
+double folder from part 3: you opened the outer `playwright-academy-main`, and the academy is the
+`playwright-academy-main` folder inside it. Fix it like this:
+
+- **Any system, in the terminal:** type `cd playwright-academy-main` and press Enter. (`cd` means
+  "change directory": it moves the terminal into a folder, here the one inside the folder you were
+  in.) Then list the files again and look for `package.json`.
+- **Windows, with File Explorer:** close the terminal, open the folder inside, check that you can see
+  `package.json` in it, click the address bar, type `cmd`, and press Enter.
+- **macOS:** close the terminal window, open a new one, type `cd ` with a space, and drag the inner
+  folder (the one that shows `package.json` in Finder) into the window. Press Enter.
+- **Linux:** in your file manager, open the inner folder and choose **Open in Terminal**, or type
+  `cd` followed by its path.
+
+If you ran `npm install` in the wrong folder, it stops with an error that mentions `package.json`
+or `ENOENT` ("no such file or directory"). Nothing is damaged: move into the right folder as above
+and run `npm install` again.
 
 ## 5. Install and start the academy
 
@@ -197,8 +217,9 @@ You only need to do `npm install` once (or again after you download a newer copy
 npm start
 ```
 
-The first start takes longer than later ones, because the academy first builds its web pages. When
-it is ready, the terminal shows this (the folder path will be yours):
+Every time you run `npm start`, the academy first builds its web pages. This takes a few seconds
+and prints many lines of text, so a short wait before the academy is ready is normal. When it is
+ready, the terminal shows this (the folder path will be yours):
 
 ```
 Playwright Academy is running.
