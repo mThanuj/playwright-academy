@@ -1,0 +1,60 @@
+apps/academy/src/components/ConfirmDialog.tsx
+  h_2d5efb96d9194b 4-21,25-26,35-36,40-43,46,50-53
+apps/academy/src/components/Markdown.tsx
+  h_2d5efb96d9194b 5-50,96-101,106
+apps/academy/src/components/editor/CodeEditor.tsx
+  h_2d5efb96d9194b 45,48-56
+apps/academy/src/components/exercise/CodeExercise.tsx
+  h_2d5efb96d9194b 16,42-43,96-103,122,156,158,174
+apps/academy/src/components/exercise/ExerciseBlock.tsx
+  h_2d5efb96d9194b 58
+apps/academy/src/components/exercise/QuizExercise.tsx
+  h_2d5efb96d9194b 7,14,19,25,30-32,34-43,46-59,66-70,74,82-93,103,109,111,113
+apps/academy/src/components/exercise/ResultPanel.tsx
+  h_2d5efb96d9194b 44,67
+apps/academy/src/components/exercise/SolutionPanel.tsx
+  h_2d5efb96d9194b 2,16-20,30,37-43
+apps/academy/src/components/exercise/useExerciseHelp.tsx
+  h_2d5efb96d9194b 1-99
+apps/academy/src/pages/assessment/AssessmentAttemptPage.tsx
+  h_2d5efb96d9194b 8,10-12,18,42-44
+apps/academy/src/pages/assessment/AssessmentPage.tsx
+  h_2d5efb96d9194b 8,24,123-128,164,170-171,180,284,289-305
+apps/academy/src/pages/assessment/attempt.ts
+  h_2d5efb96d9194b 1-50
+apps/academy/src/pages/lesson/BlockRenderer.tsx
+  h_2d5efb96d9194b 8,32-47,49-58
+apps/academy/src/pages/lesson/LessonPage.tsx
+  h_2d5efb96d9194b 14,37,39-44,47-54,62,72-78,100-102,113,118,122-124,126,128,170,180,218-223
+apps/academy/src/pages/lesson/workspace.ts
+  h_2d5efb96d9194b 1-40
+apps/academy/src/pages/reference/ReferencePageView.tsx
+  h_2d5efb96d9194b 51-53
+apps/academy/test/assessment-attempt.test.ts
+  h_2d5efb96d9194b 1-110
+apps/academy/test/assessment-components.test.tsx
+  h_2d5efb96d9194b 7,116-130
+apps/academy/test/workspace.test.tsx
+  h_2d5efb96d9194b 1-211
+apps/api/src/routes/grading.ts
+  h_2d5efb96d9194b 217,222
+apps/api/test/assessments.test.ts
+  h_2d5efb96d9194b 4-8,98-113
+apps/api/test/grading.test.ts
+  h_2d5efb96d9194b 150-207
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/lessons/01-welcome.md
+  h_2d5efb96d9194b 116,118
+packages/curriculum/content/phases/01-foundations/modules/01-getting-started/questions.ts
+  h_2d5efb96d9194b 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "76f9b200e32411d6526e0344056d21401bf625f9",
+  "prompts": {},
+  "humans": {
+    "h_2d5efb96d9194b": {
+      "author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
