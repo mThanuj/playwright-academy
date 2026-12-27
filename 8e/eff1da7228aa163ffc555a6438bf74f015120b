@@ -1,0 +1,31 @@
+CLAUDE.md
+  s_0d680854d75272::t_7501da350de120 170-172
+docs/CONTENT_AUTHORING.md
+  s_0d680854d75272::t_097f1a526f9e5b 191-192,198-205
+docs/LEARNER_GUIDE.md
+  s_de703433d96977::t_1d8fcda01502f3 113-119,170-186,220-222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "8eeff1da7228aa163ffc555a6438bf74f015120b",
+  "prompts": {},
+  "sessions": {
+    "s_0d680854d75272": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a02b1c06bf04a0e1c",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_de703433d96977": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a5a7c2cd6d3500324",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
