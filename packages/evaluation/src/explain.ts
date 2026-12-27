@@ -37,6 +37,13 @@ const RULES: Rule[] = [
       'Two values or words are next to each other with nothing joining them. You may be missing a comma, a `+`, or a quote.',
   },
   {
+    name: 'SyntaxError',
+    pattern: /^Unexpected token '(.+)'$/,
+    explain: (m) =>
+      `JavaScript found \`${m[1]}\` where it did not expect it. This usually means an extra or misplaced bracket or symbol. ` +
+      'Look at the line shown: every `(` needs exactly one `)`, and every `{` exactly one `}`.',
+  },
+  {
     name: 'TypeError',
     pattern: /^(.+) is not a function$/,
     explain: (m) =>

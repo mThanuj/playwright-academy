@@ -220,6 +220,25 @@ describe('evaluateQuizSubmission', () => {
     });
   });
 
+  it('compares the exact score with the pass mark and rounds only for display', () => {
+    const ids = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7'];
+    const defs = ids.map((id) => ({ ...fill, id }));
+    const defKeys = ids.map((questionId) => ({ ...fillKey, questionId }));
+    const sixOfSeven = ids
+      .slice(0, 6)
+      .map((questionId) => ({ questionId, variantIndex: 0, answer: ['pwd'] }));
+    const grade = (passPercent: number) =>
+      evaluateQuizSubmission({
+        exercise: { ...exercise, questionIds: ids, passPercent },
+        questions: defs,
+        keys: defKeys,
+        answers: sixOfSeven,
+      });
+    // 6/7 is 85.71%, shown as 86%.
+    expect(grade(86)).toMatchObject({ status: 'failed', score: { percent: 86 } });
+    expect(grade(85)).toMatchObject({ status: 'passed', score: { percent: 86 } });
+  });
+
   it('fails below the threshold', () => {
     const r = evaluateQuizSubmission({
       exercise,
