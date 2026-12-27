@@ -1,0 +1,19 @@
+docs/LEARNER_GUIDE.md
+  s_bd2db7fd14b976::t_8b23f123b01408 1-409
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "b2791da4212c0fbf4148a6a07f7a5d9b3276f2c6",
+  "prompts": {},
+  "sessions": {
+    "s_bd2db7fd14b976": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a00cbd9b741f4364f",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
