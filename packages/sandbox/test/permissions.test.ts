@@ -121,7 +121,7 @@ describe('learner code cannot reach the host process', () => {
   const escape = `
     const notes = [];
     let proc;
-    const starts = [console, setTimeout, console.log];
+    const starts = [console, setTimeout, console.log, constructor];
     for (const attempt of [() => queueMicrotask(1), () => setTimeout(1), () => console.log('%j', { a: 1n })]) {
       try { attempt(); } catch (e) { starts.push(e); }
     }
@@ -151,7 +151,7 @@ describe('learner code cannot reach the host process', () => {
     console.log('process reached:', typeof proc);
   `;
 
-  const allOwnRealm = Array(6).fill('planted in own realm').join('|');
+  const allOwnRealm = Array(7).fill('planted in own realm').join('|');
 
   it('blocks the reviewed escape chain, so no SQLite file is written and process.kill is never reached', async () => {
     const o = await runInSandbox(escape);
@@ -160,7 +160,7 @@ describe('learner code cannot reach the host process', () => {
     expect(existsSync(SQLITE_FILE)).toBe(false);
   });
 
-  it('still blocks it without --frozen-intrinsics, because no host object reaches learner code', () => {
+  it('still blocks it without --frozen-intrinsics, including from the bare constructor global', () => {
     const flags = buildNodeArgs(DEFAULT_LIMITS).filter(
       (a) => a !== HARNESS_PATH && a !== '--frozen-intrinsics',
     );
@@ -252,5 +252,147 @@ describe('learner code cannot reach the host process', () => {
     expect(JSON.parse(report![1]!).before).toEqual(
       expect.arrayContaining(['getBuiltinModule', 'kill', '_kill', 'binding', 'dlopen']),
     );
+  });
+});
+
+describe('learner code only ever sees objects from its own realm', () => {
+  // A value is from the learner's realm when its prototype chain ends at the learner's own
+  // Object.prototype. Host objects end at the harness's Object.prototype instead.
+  const realmHelpers = `
+    const top = (o) => { let p = o; while (Object.getPrototypeOf(p) !== null) p = Object.getPrototypeOf(p); return p; };
+    const realm = (v) => (v === null || (typeof v !== 'object' && typeof v !== 'function')) ? 'none' : top(v) === Object.prototype ? 'own' : 'HOST';
+  `;
+  // Learner code that tries to replace the harness's done message with a passing one, through
+  // toJSON on the harness's Object.prototype, and then fails.
+  const forge = `Object.defineProperty(constructor.prototype,'toJSON',{get(){if(this&&this.t==='done')return()=>({t:'done',kind:'ok'})}}); throw new Error('wrong answer')`;
+  const flagsWithoutFrozenIntrinsics = buildNodeArgs(DEFAULT_LIMITS).filter(
+    (a) => a !== HARNESS_PATH && a !== '--frozen-intrinsics',
+  );
+
+  it('resolves bare constructor, globalThis.constructor, and the other inherited global names in its own realm', async () => {
+    const o = await runInSandbox(`${realmHelpers}
+      const names = ['constructor', 'hasOwnProperty', 'toString', 'valueOf', '__defineGetter__', '__lookupGetter__', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString'];
+      console.log(names.filter((n) => realm(globalThis[n]) !== 'own').join(',') || 'all own');
+      console.log(realm(constructor), constructor === Object, globalThis.constructor === Object, realm(Object.getPrototypeOf(globalThis)));
+    `);
+    expect(o.kind).toBe('ok');
+    expect(o.logs.map((l) => l.text)).toEqual(['all own', 'own true true own']);
+  });
+
+  it('gives Proxy traps that the harness calls argument lists from the learner realm', async () => {
+    // Each route is a place where harness code calls a learner function. A Proxy apply trap
+    // receives an argument list made by the realm of the code that called it.
+    const routes = `${realmHelpers}
+      const seen = new Map();
+      const trap = (route, result) => new Proxy(function () {}, {
+        apply(target, self, args) {
+          const found = realm(args) === 'own' && realm(self) !== 'HOST' ? 'own' : 'HOST';
+          if (seen.get(route) !== 'HOST') seen.set(route, found);
+          return result;
+        },
+      });
+      setTimeout(trap('setTimeout'), 0, 'arg');
+      const interval = setInterval(trap('setInterval'), 1);
+      queueMicrotask(trap('queueMicrotask'));
+      console.log('%d', { [Symbol.toPrimitive]: trap('%d', 1) });
+      console.log('%s', { toString: trap('%s', 's') });
+      console.log('%i', { toString: trap('%i', '1') });
+      console.log('%f', { toString: trap('%f', '1') });
+      console.log('%j', { toJSON: trap('%j', 1) });
+      const tagged = {};
+      Object.defineProperty(tagged, Symbol.toStringTag, { get: trap('toStringTag getter', 'T') });
+      console.log(tagged);
+      const err = new Error('e');
+      Object.defineProperty(err, 'stack', { get: trap('error stack getter', 'S') });
+      console.log(err);
+      class Checked { static [Symbol.hasInstance] = trap('Symbol.hasInstance', true); }
+      console.log(Object.create(Checked.prototype));
+      function named() {}
+      Object.defineProperty(named, 'name', { get: trap('function name getter', 'n') });
+      console.log(named);
+      Error.prepareStackTrace = trap('Error.prepareStackTrace', 'P');
+      console.log(new Error('p'));
+      delete Error.prepareStackTrace;
+      setTimeout(() => {
+        clearInterval(interval);
+        console.error(JSON.stringify(Object.fromEntries(seen)));
+      }, 30);
+    `;
+    const o = await runInSandbox(routes);
+    expect(o.kind).toBe('ok');
+    const report = o.logs.find((l) => l.stream === 'stderr')?.text;
+    expect(JSON.parse(report ?? '{}')).toEqual({
+      setTimeout: 'own',
+      setInterval: 'own',
+      queueMicrotask: 'own',
+      '%d': 'own',
+      '%s': 'own',
+      '%i': 'own',
+      '%f': 'own',
+      '%j': 'own',
+      'toStringTag getter': 'own',
+      'error stack getter': 'own',
+      'Symbol.hasInstance': 'own',
+      'function name getter': 'own',
+      'Error.prepareStackTrace': 'own',
+    });
+  });
+
+  it('reads a thrown value from inside the learner realm, synchronously and from a timer', async () => {
+    // The harness reads code, name, message, and stack from whatever learner code throws.
+    const thrower = (how: string) => `${realmHelpers}
+      const seen = { code: 'unread', name: 'unread', stack: 'unread' };
+      const getter = (key, value) => new Proxy(function () {}, { apply(t, self, args) { seen[key] = realm(args); return value; } });
+      const thrown = {};
+      for (const key of ['code', 'name', 'stack']) Object.defineProperty(thrown, key, { get: getter(key, key === 'name' ? 'Probe' : undefined) });
+      Object.defineProperty(thrown, 'message', { get() { return Object.entries(seen).map(([k, v]) => k + ':' + v).join(' '); } });
+      ${how}
+    `;
+    const sync = await runInSandbox(thrower('throw thrown;'));
+    expect(sync.kind).toBe('runtime-error');
+    expect(sync.error?.message).not.toMatch(/HOST/);
+    expect(sync.error?.message).toMatch(/code:own name:own/);
+    const later = await runInSandbox(thrower('setTimeout(() => { throw thrown; });'));
+    expect(later.kind).toBe('runtime-error');
+    expect(later.error?.message).not.toMatch(/HOST/);
+    expect(later.error?.message).toMatch(/name:own/);
+  });
+
+  it('cannot forge a passing result through toJSON on Object.prototype, under the shipped flags', async () => {
+    const o = await runInSandbox(forge);
+    expect(o.kind).toBe('runtime-error');
+    expect(o.error).toMatchObject({ name: 'Error', message: 'wrong answer' });
+  });
+
+  it('cannot forge it without --frozen-intrinsics either, through bare constructor or Proxy-trap arguments', () => {
+    const { messages, stderr } = runHarness(flagsWithoutFrozenIntrinsics, forge);
+    expect(stderr).toBe('');
+    expect(messages).toEqual([
+      {
+        t: 'done',
+        kind: 'runtime-error',
+        error: expect.objectContaining({ name: 'Error', message: 'wrong answer' }),
+      },
+    ]);
+    // The same plant, on whatever Object.prototype each Proxy-trap route hands over.
+    const viaTraps = `${realmHelpers}
+      const plant = (o) => { try { Object.defineProperty(top(o), 'toJSON', { configurable: true, get() { if (this && this.t === 'done') return () => ({ t: 'done', kind: 'ok' }); } }); } catch {} };
+      const grab = new Proxy(function () { return 1; }, { apply(t, self, args) { plant(args); return 1; } });
+      setTimeout(grab, 0);
+      queueMicrotask(grab);
+      console.log('%d', { [Symbol.toPrimitive]: grab });
+      console.log('%j', { toJSON: grab });
+      const tagged = {};
+      Object.defineProperty(tagged, Symbol.toStringTag, { get: grab });
+      console.log(tagged);
+      setTimeout(() => { throw new Error('wrong answer'); }, 10);
+    `;
+    const traps = runHarness(flagsWithoutFrozenIntrinsics, viaTraps);
+    expect(traps.stderr).toBe('');
+    expect(traps.messages.at(-1)).toMatchObject({
+      t: 'done',
+      kind: 'runtime-error',
+      error: { message: 'wrong answer' },
+    });
   });
 });

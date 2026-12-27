@@ -1,18 +1,26 @@
 // Runs INSIDE the locked-down child process (see index.ts for the flags).
 // Protocol: reads one JSON request from stdin: { code: string, timeoutMs: number, maxOutputBytes: number }.
 // Writes newline-delimited JSON to stdout:
-//   {"t":"log","s":"stdout"|"stderr","x":"text"}      one per console call, streamed immediately
+//   {"t":"log","s":"stdout"|"stderr","x":"text"}      one per console call, in order
 //   {"t":"done","kind":"ok"|"runtime-error"|"syntax-error"|"timeout"|"output-limit","error"?:{...}}
 // The output cap is enforced HERE (not only in the parent): pipe writes are asynchronous on some
-// platforms, so a tight synchronous console.log loop would otherwise buffer unbounded output in
-// this process and die of memory exhaustion before the parent sees a byte.
+// platforms, and near the stack limit messages wait in a queue (see send), so a tight synchronous
+// console.log loop would otherwise buffer unbounded output in this process and die of memory
+// exhaustion before the parent sees a byte.
 // vm gives learner code a clean global scope. It is NOT the security boundary; the process and
 // Node's permission model are. It is still kept tight, as defence in depth:
-// - every global learner code sees is created inside its own realm (see contextSetup), so no host
-//   object, function, prototype or error ever reaches it;
+// - the global object belongs to the learner's realm (DONT_CONTEXTIFY), and every global learner
+//   code sees is created inside that realm (see contextSetup);
+// - harness code calls learner functions only through that realm: timer and microtask callbacks
+//   through a trampoline there, thrown values are read there, and every Proxy gets a handler from
+//   there that copies the argument lists and descriptors V8 makes in the calling realm. So the
+//   routes we know of hand learner code no host object, function, prototype, or error;
 // - host-side functions validate their input and throw only errors from the learner's realm, so
 //   learner input never triggers host warnings or host exceptions;
 // - the host `process` loses its dangerous capabilities before learner code runs.
+// --frozen-intrinsics (index.ts) is the backstop: if another route to a host object exists, it is
+// what stops learner code from changing the harness's prototypes (for example adding toJSON to
+// Object.prototype to rewrite the done message).
 import { formatWithOptions } from 'node:util';
 import vm from 'node:vm';
 
@@ -21,6 +29,7 @@ const LOCATION = new RegExp(`${FILE.replace('.', '\\.')}:(\\d+)(?::(\\d+))?`);
 const MAX_NAME_LENGTH = 100;
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_DELAY_MS = 2 ** 31 - 1;
+const STACK_OVERFLOW = 'Maximum call stack size exceeded';
 // Binary data lives outside the JS heap, so --max-old-space-size does not limit it. Beginners do
 // not need any of these.
 const OFF_HEAP_GLOBALS = [
@@ -71,8 +80,48 @@ const PROCESS_CAPABILITIES = [
 const stdout = process.stdout;
 let finished = false;
 
-function send(message, after) {
-  stdout.write(JSON.stringify(message) + '\n', after);
+// A stack overflow inside the stream's write path leaves the stream waiting for a write callback
+// that never comes: every later write, `done` included, then stays buffered until the process
+// exits. A console call can run at the bottom of a runaway recursion, so a message is written
+// straight away only while plenty of stack is left (so output printed before a hang still
+// arrives). Otherwise it waits in a queue that is written from a fresh stack.
+const pending = [];
+let flushScheduled = false;
+let exitAfterFlush = false;
+function flush() {
+  flushScheduled = false;
+  if (pending.length === 0) return;
+  const text = pending.join('');
+  pending.length = 0;
+  stdout.write(text, exitAfterFlush ? () => process.exit(0) : undefined);
+}
+function scheduleFlush() {
+  if (flushScheduled) return;
+  process.nextTick(flush);
+  // Only after nextTick succeeded: a stack overflow inside it must not stop later attempts.
+  flushScheduled = true;
+}
+// Calling a function with this many arguments needs 64 KB of stack in any V8 tier (8 bytes each),
+// and throws a RangeError where that is not left. V8 will not compile a function on its first call
+// with less than 40 KB of stack left; that is where the stream got stuck in testing (the
+// `writecb` setter called from `onwrite`, after the data was written). 64 KB covers that reserve
+// plus the write path's frames.
+const STACK_ROOM = new Array(8192).fill(0);
+const noop = () => {};
+function writeOut() {
+  let room = false;
+  try {
+    Reflect.apply(noop, undefined, STACK_ROOM);
+    room = true;
+  } catch {
+    // Not enough stack: leave the queue for a fresh stack.
+  }
+  if (room) flush();
+  else scheduleFlush();
+}
+function send(message) {
+  pending.push(JSON.stringify(message) + '\n');
+  writeOut();
 }
 
 function attempt(read, fallback) {
@@ -85,27 +134,23 @@ function attempt(read, fallback) {
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 3)}...` : text);
 
-/** Text for any thrown value. Its toString, getters or proxy traps may throw. */
-function describe(value) {
-  try {
-    return String(value);
-  } catch {
-    return attempt(() => Object.prototype.toString.call(value), '[object Object]');
-  }
-}
-
-// Called from the uncaughtException handler, so it must never throw, whatever learner code threw.
+/**
+ * Must never throw, whatever learner code threw: it runs in the uncaughtException handler. The
+ * value is read inside the learner's realm (realm.readThrown), so its getters, toString, and
+ * proxy traps are called from there, not from harness code.
+ */
 function errorInfo(value) {
-  const isObject = typeof value === 'object' && value !== null;
-  const read = (key) => (isObject ? attempt(() => value[key], undefined) : undefined);
-  const name = read('name');
-  const message = read('message');
-  const stack = read('stack');
-  const info = {
-    name: clip(typeof name === 'string' ? name : 'Error', MAX_NAME_LENGTH),
-    message: clip(typeof message === 'string' ? message : describe(value), MAX_MESSAGE_LENGTH),
+  const read = attempt(() => realm.readThrown(value), undefined);
+  const text = (key) => {
+    const v = attempt(() => read[key], undefined);
+    return typeof v === 'string' ? v : undefined;
   };
-  const match = typeof stack === 'string' ? stack.match(LOCATION) : null;
+  const stack = text('stack');
+  const info = {
+    name: clip(text('name') ?? 'Error', MAX_NAME_LENGTH),
+    message: clip(text('message') ?? '[object Object]', MAX_MESSAGE_LENGTH),
+  };
+  const match = stack === undefined ? null : stack.match(LOCATION);
   if (match) {
     info.line = Number(match[1]);
     if (match[2]) info.column = Number(match[2]);
@@ -114,10 +159,14 @@ function errorInfo(value) {
 }
 
 function finish(kind, error) {
-  if (finished) return;
-  finished = true;
-  const message = error ? { t: 'done', kind, error } : { t: 'done', kind };
-  send(message, () => process.exit(0));
+  if (!finished) {
+    // Queue first: if a stack overflow interrupts this, `finished` stays false and a later
+    // finish() still reports the run.
+    pending.push(JSON.stringify(error ? { t: 'done', kind, error } : { t: 'done', kind }) + '\n');
+    finished = true;
+    exitAfterFlush = true;
+  }
+  writeOut();
 }
 
 process.on('uncaughtException', (err) => finish('runtime-error', errorInfo(err)));
@@ -133,21 +182,26 @@ for (const name of PROCESS_CAPABILITIES) delete process[name];
 /**
  * Compiled from its source text and run INSIDE the learner's realm, never called here. Every
  * object and function it creates belongs to that realm; the host functions it receives stay
- * hidden in closures. It returns that realm's error constructors, captured before learner code
- * can replace the globals. The source is compiled as a sloppy script, hence 'use strict': stack
- * trace call sites never expose the receiver or function of a strict frame.
+ * hidden in closures. It returns helpers from that realm, built only from values captured before
+ * learner code can replace the globals. The source is compiled as a sloppy script, hence
+ * 'use strict': stack trace call sites never expose the receiver or function of a strict frame.
  */
 function contextSetup(host, offHeapGlobals) {
   'use strict';
   for (const name of offHeapGlobals) delete globalThis[name];
-  const { apply, getPrototypeOf } = Reflect;
-  const { Error, RangeError, TypeError } = globalThis;
+  const { apply, getPrototypeOf, defineProperty } = Reflect;
+  const { Error, RangeError, TypeError, Proxy: NativeProxy, String } = globalThis;
+  const { freeze, hasOwn } = Object;
+  const arrayOf = Array.of;
+  const objectToString = Object.prototype.toString;
+  const nativeRevocable = NativeProxy.revocable;
   const ErrorPrototype = Error.prototype;
   const TypeErrorPrototype = TypeError.prototype;
+  const RangeErrorPrototype = RangeError.prototype;
+
   // Host functions throw only errors made from this realm's constructors, on purpose. A stack
   // overflow inside a host frame still produces a host RangeError: replace anything else, so no
   // host object ever reaches learner code. Only host code throws here, so there are no proxies.
-  // Everything used at call time is captured above: learner code may replace the globals.
   const guard =
     (fn) =>
     (...args) => {
@@ -155,7 +209,12 @@ function contextSetup(host, offHeapGlobals) {
         return apply(fn, undefined, args);
       } catch (e) {
         const prototype = typeof e === 'object' && e !== null ? getPrototypeOf(e) : undefined;
-        if (prototype === ErrorPrototype || prototype === TypeErrorPrototype) throw e;
+        if (
+          prototype === ErrorPrototype ||
+          prototype === TypeErrorPrototype ||
+          prototype === RangeErrorPrototype
+        )
+          throw e;
         const message = typeof e?.message === 'string' ? e.message : 'Internal sandbox error';
         throw e?.name === 'RangeError' ? new RangeError(message) : new Error(message);
       }
@@ -178,7 +237,133 @@ function contextSetup(host, offHeapGlobals) {
   globalThis.clearTimeout = (id) => clearTimer(id);
   globalThis.clearInterval = (id) => clearTimer(id);
   globalThis.queueMicrotask = (fn) => enqueue(fn);
-  return { Error, TypeError };
+
+  // A Proxy trap receives an argument list (apply, construct) or a property descriptor
+  // (defineProperty) that V8 makes in the realm of the code that triggered the trap, harness
+  // code included: console.log formatting, for example, reads getters and calls toString. So
+  // every proxy gets a handler from this realm that copies those into this realm, then calls the
+  // learner's trap, looked up at call time as V8 does. The handler is frozen and has no
+  // prototype, so harness code that formats it (console.log '%o') never runs learner code on it.
+  const DESCRIPTOR_KEYS = ['value', 'writable', 'get', 'set', 'enumerable', 'configurable'];
+  const copyList = (list) => apply(arrayOf, undefined, list);
+  const copyDescriptor = (descriptor) => {
+    const copy = {};
+    for (let i = 0; i < DESCRIPTOR_KEYS.length; i += 1) {
+      const key = DESCRIPTOR_KEYS[i];
+      if (hasOwn(descriptor, key))
+        defineProperty(copy, key, {
+          __proto__: null,
+          value: descriptor[key],
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
+    }
+    return copy;
+  };
+  const defaults = { __proto__: null };
+  for (const name of [
+    'getPrototypeOf',
+    'setPrototypeOf',
+    'isExtensible',
+    'preventExtensions',
+    'getOwnPropertyDescriptor',
+    'defineProperty',
+    'has',
+    'get',
+    'set',
+    'deleteProperty',
+    'ownKeys',
+    'apply',
+    'construct',
+  ])
+    defaults[name] = Reflect[name];
+  const trapsFor = (handler) => {
+    const trap = (name, args) => {
+      const own = handler[name];
+      return own === undefined || own === null
+        ? apply(defaults[name], undefined, args)
+        : apply(own, handler, args);
+    };
+    return freeze({
+      __proto__: null,
+      getPrototypeOf: (...args) => trap('getPrototypeOf', args),
+      setPrototypeOf: (...args) => trap('setPrototypeOf', args),
+      isExtensible: (...args) => trap('isExtensible', args),
+      preventExtensions: (...args) => trap('preventExtensions', args),
+      getOwnPropertyDescriptor: (...args) => trap('getOwnPropertyDescriptor', args),
+      has: (...args) => trap('has', args),
+      get: (...args) => trap('get', args),
+      set: (...args) => trap('set', args),
+      deleteProperty: (...args) => trap('deleteProperty', args),
+      ownKeys: (...args) => trap('ownKeys', args),
+      apply: (target, self, list) => trap('apply', [target, self, copyList(list)]),
+      construct: (target, list, newTarget) =>
+        trap('construct', [target, copyList(list), newTarget]),
+      defineProperty: (target, key, descriptor) =>
+        trap('defineProperty', [target, key, copyDescriptor(descriptor)]),
+    });
+  };
+  // `new Proxy(...)` and `Proxy.revocable(...)` both validate with the real Proxy first, so bad
+  // arguments get V8's own errors. The real constructor stays reachable only through this one,
+  // which keeps its name, length, and missing prototype.
+  NativeProxy.revocable = {
+    revocable(target, handler) {
+      new NativeProxy(target, handler);
+      return apply(nativeRevocable, NativeProxy, [target, trapsFor(handler)]);
+    },
+  }.revocable;
+  globalThis.Proxy = new NativeProxy(
+    NativeProxy,
+    freeze({
+      __proto__: null,
+      construct(_target, args) {
+        // By index and length, so learner changes to Array.prototype play no part.
+        const target = args.length > 0 ? args[0] : undefined;
+        const handler = args.length > 1 ? args[1] : undefined;
+        new NativeProxy(target, handler);
+        return new NativeProxy(target, trapsFor(handler));
+      },
+    }),
+  );
+
+  /** Harness code calls learner callbacks through this, so V8 makes their call in this realm. */
+  const call = (fn, args) => (args === undefined ? fn() : apply(fn, undefined, args));
+
+  /**
+   * Reads what learner code threw, from this realm. It catches everything, so it throws only when
+   * the stack is already exhausted. Every field it returns is a string or undefined.
+   */
+  const readThrown = (value) => {
+    const isObject = typeof value === 'object' && value !== null;
+    const read = (key) => {
+      if (!isObject) return undefined;
+      try {
+        const v = value[key];
+        return typeof v === 'string' ? v : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    const code = read('code');
+    const name = read('name');
+    let message = read('message');
+    const stack = read('stack');
+    if (message === undefined) {
+      try {
+        message = String(value);
+      } catch {
+        try {
+          message = apply(objectToString, value, []);
+        } catch {
+          message = '[object Object]';
+        }
+      }
+    }
+    return { __proto__: null, code, name, message, stack };
+  };
+
+  return { __proto__: null, Error, RangeError, TypeError, call, readThrown };
 }
 
 /** Node's wording, without turning learner values into text (that could run learner code). */
@@ -196,17 +381,15 @@ function log(stream, args) {
   try {
     text = format(args);
   } catch (err) {
-    // For example '%j' with a BigInt (a host error), or a learner toString that throws. Always
-    // throw a fresh error from the learner's realm instead.
-    const message = attempt(() => {
-      const reason = err.message;
-      return typeof reason === 'string' ? reason : undefined;
-    }, undefined);
+    // A stack overflow stays a RangeError, as in Node. readThrown never throws, so failing to
+    // read the error means the stack is still exhausted. Anything else (for example '%j' with a
+    // BigInt, or a learner toString that throws) becomes a fresh TypeError from the learner's
+    // realm.
+    const read = attempt(() => realm.readThrown(err), undefined);
+    if (read === undefined || (read.name === 'RangeError' && read.message === STACK_OVERFLOW))
+      throw new realm.RangeError(STACK_OVERFLOW);
     throw new realm.TypeError(
-      clip(
-        `console could not print this value: ${message ?? 'unknown reason'}`,
-        MAX_MESSAGE_LENGTH,
-      ),
+      clip(`console could not print this value: ${read.message}`, MAX_MESSAGE_LENGTH),
     );
   }
   const size = Buffer.byteLength(text);
@@ -243,7 +426,7 @@ function addTimer(repeat, fn, ms, args) {
       handles.delete(id);
       activeTimers--;
     }
-    Reflect.apply(fn, undefined, args);
+    realm.call(fn, args);
   };
   const delay = clampDelay(ms);
   handles.set(id, repeat ? setInterval(run, delay) : setTimeout(run, delay));
@@ -263,10 +446,15 @@ function enqueue(fn) {
     throw new realm.TypeError(
       `The "callback" argument must be of type function. Received ${received(fn)}`,
     );
-  queueMicrotask(() => Reflect.apply(fn, undefined, []));
+  queueMicrotask(() => realm.call(fn));
 }
 
-const context = vm.createContext({}, { codeGeneration: { strings: false, wasm: false } });
+// DONT_CONTEXTIFY: the global object is an ordinary object of the learner's realm. A contextified
+// `{}` would resolve inherited names (`constructor`, `hasOwnProperty`, ...) through the host
+// `{}`'s prototype chain, to host objects.
+const context = vm.createContext(vm.constants.DONT_CONTEXTIFY, {
+  codeGeneration: { strings: false, wasm: false },
+});
 const setup = new vm.Script(`(${contextSetup})`, { filename: 'academy-setup.js' });
 const realm = setup.runInContext(context)({ log, addTimer, clearTimer, enqueue }, OFF_HEAP_GLOBALS);
 
@@ -282,12 +470,16 @@ if (script) {
   try {
     script.runInContext(context, { timeout: timeoutMs });
   } catch (err) {
-    // vm creates this error in the learner's realm. Reading `code` may run a learner getter or
-    // proxy trap, so it is guarded; a learner faking the code only mislabels their own run.
-    const timedOut = attempt(() => err?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT', false);
+    // Read inside the learner's realm; a learner faking the code only mislabels their own run.
+    const timedOut = attempt(
+      () => realm.readThrown(err).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT',
+      false,
+    );
     if (timedOut) finish('timeout');
     else if (!finished) finish('runtime-error', errorInfo(err));
   }
+  // The learner's synchronous code has returned: write what it printed.
+  scheduleFlush();
   // The time limit covers timers and promises too. A callback that never returns blocks this
   // timer as well; the parent's wall-clock kill ends that case.
   setTimeout(
@@ -304,4 +496,6 @@ if (script) {
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
   }
+  // In case a stack overflow stopped finish() from scheduling the final write.
+  scheduleFlush();
 }

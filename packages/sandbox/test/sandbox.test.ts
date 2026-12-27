@@ -38,6 +38,47 @@ describe('runInSandbox: normal programs', () => {
     expect(stdout(o)).toEqual(['2', 'later']);
   });
 
+  it('keeps Proxy working for ordinary handlers', async () => {
+    const o = await runInSandbox(`
+      const log = [];
+      const handler = {
+        get(t, k, r) { log.push('get ' + String(k)); return k === 'missing' ? 'default' : Reflect.get(t, k, r); },
+        set(t, k, v) { log.push('set ' + k); t[k] = v * 2; return true; },
+        has(t, k) { return k === 'secret' ? false : k in t; },
+        deleteProperty(t, k) { log.push('delete ' + k); return delete t[k]; },
+        ownKeys(t) { return Reflect.ownKeys(t).filter((k) => k !== 'secret'); },
+        apply(t, self, args) { return 'called with ' + args.join('+') + ' this=' + (this === handler); },
+        construct(t, args) { return { made: args.length }; },
+      };
+      const p = new Proxy({ secret: 1, a: 1 }, handler);
+      p.b = 2;
+      delete p.a;
+      console.log(p.missing, p.b, 'secret' in p, Object.keys(p).join(','), log.join(';'));
+      const f = new Proxy(function () {}, handler);
+      console.log(f(1, 2), new f(1, 2, 3).made, Array.isArray(new Proxy([], {})), typeof new Proxy(() => {}, {}));
+      const { proxy, revoke } = Proxy.revocable({ x: 1 }, {});
+      console.log(proxy.x);
+      revoke();
+      try { proxy.x; } catch (e) { console.log(e.name); }
+      try { new Proxy({}, null); } catch (e) { console.log(e.name); }
+      try { Proxy({}, {}); } catch (e) { console.log(e.name); }
+      const handlerLater = {};
+      const late = new Proxy({}, handlerLater);
+      handlerLater.get = () => 'added later';
+      console.log(late.anything, Proxy.name, Proxy.length);
+    `);
+    expect(o.kind).toBe('ok');
+    expect(stdout(o)).toEqual([
+      'default 4 false b set b;delete a;get missing;get b',
+      'called with 1+2 this=true 3 true function',
+      '1',
+      'TypeError',
+      'TypeError',
+      'TypeError',
+      'added later Proxy 2',
+    ]);
+  });
+
   it('hides Node internals from learner code', async () => {
     const o = await runInSandbox('console.log(typeof process, typeof require, typeof fetch)');
     expect(stdout(o)).toEqual(['undefined undefined undefined']);
@@ -102,6 +143,44 @@ describe('runInSandbox: errors', () => {
     expect(o.error?.name).toBe('TypeError');
   });
 
+  it('reports infinite recursion that prints as a RangeError, well before the time limit', async () => {
+    // The classic missing base case. The stack overflows inside console.log at some depth.
+    const o = await runInSandbox(
+      'function countDown(n) { console.log(n); countDown(n - 1); }\ncountDown(3);',
+    );
+    expect(o.kind).toBe('runtime-error');
+    expect(o.error).toMatchObject({
+      name: 'RangeError',
+      message: 'Maximum call stack size exceeded',
+    });
+    expect(stdout(o).slice(0, 3)).toEqual(['3', '2', '1']);
+    expect(o.durationMs).toBeLessThan(2000);
+  });
+
+  it('keeps printing after a stack overflow that the program catches', async () => {
+    const o = await runInSandbox(
+      'function f(n) { console.log(n); f(n + 1); }\ntry { f(0); } catch (e) { console.log("caught", e.name); }',
+    );
+    expect(o.kind).toBe('ok');
+    expect(stdout(o).at(-1)).toBe('caught RangeError');
+    expect(o.durationMs).toBeLessThan(2000);
+  });
+
+  it('keeps output working when a stack overflow lands anywhere inside console.log', async () => {
+    // Unwinding calls console.log at every stack depth, so the overflow hits every point of it.
+    const o = await runInSandbox(`
+      const names = new Set();
+      const dive = (n) => {
+        try { dive(n + 1); } catch {}
+        try { console.log(n); } catch (e) { names.add(e instanceof RangeError ? 'RangeError' : 'other ' + e.name); }
+      };
+      dive(0);
+      console.log('after', [...names].join(','));
+    `);
+    expect(o.kind).toBe('ok');
+    expect(stdout(o).at(-1)).toBe('after RangeError');
+  });
+
   it('blocks the Function-constructor escape', async () => {
     const o = await runInSandbox('this.constructor.constructor("return process")()');
     expect(o.kind).toBe('runtime-error');
@@ -135,8 +214,12 @@ describe('runInSandbox: limits', () => {
   it('kills a child whose event loop is stuck, so the harness deadline cannot fire', async () => {
     const pids: number[] = [];
     const sandbox = createSandbox({ onSpawn: (pid) => pids.push(pid) });
-    const o = await sandbox.run('setTimeout(() => { while (true) {} }, 10)', { timeoutMs: 300 });
+    const o = await sandbox.run('setTimeout(() => { console.log("tick"); while (true) {} }, 10)', {
+      timeoutMs: 300,
+    });
     expect(o.kind).toBe('timeout');
+    // What the callback printed before it hung still arrives.
+    expect(stdout(o)).toEqual(['tick']);
     expect(o.durationMs).toBeGreaterThanOrEqual(2000);
     expect(pids).toHaveLength(1);
     expect(() => process.kill(pids[0]!, 0)).toThrow();

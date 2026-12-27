@@ -12,9 +12,12 @@ import type {
 /**
  * Security model: the child process plus Node's permission model is the boundary (no fs writes,
  * fs reads limited to the harness file, no network, child processes, workers or addons, no
- * string code generation, and no node:sqlite, which the permission model does not cover). Host
- * intrinsics are frozen. `vm` inside the harness is a clean global scope that holds no host
- * objects, but it is defence in depth, not the boundary.
+ * string code generation, and no node:sqlite, which the permission model does not cover). `vm`
+ * inside the harness is defence in depth, not the boundary: it gives learner code its own realm
+ * and closes the routes we know of by which harness objects could reach it (see harness.mjs).
+ * --frozen-intrinsics backs that up and must stay: if another route exists, frozen host
+ * intrinsics are all that stops learner code from changing the harness's prototypes and, for
+ * example, rewriting its result message.
  */
 export const HARNESS_PATH = fileURLToPath(new URL('./harness.mjs', import.meta.url));
 export const DEFAULT_LIMITS: SandboxLimits = {
