@@ -11,16 +11,23 @@
 // Node's permission model are. It is still kept tight, as defence in depth:
 // - the global object belongs to the learner's realm (DONT_CONTEXTIFY), and every global learner
 //   code sees is created inside that realm (see contextSetup);
-// - harness code calls learner functions only through that realm: timer and microtask callbacks
-//   through a trampoline there, thrown values are read there, and every Proxy gets a handler from
-//   there that copies the argument lists and descriptors V8 makes in the calling realm. So the
-//   routes we know of hand learner code no host object, function, prototype, or error;
+// - timer and microtask callbacks are called through a trampoline in that realm, and thrown
+//   values are read there;
+// - harness code still calls learner functions directly while formatting console output
+//   (getters, toString, toJSON, Symbol.toPrimitive, Symbol.hasInstance, Error.prepareStackTrace),
+//   and Node's vm reads `stack` from C++. Plain functions get no host objects that way; Proxy
+//   traps would get argument lists and descriptors made in the calling realm, so every Proxy gets
+//   a handler from the learner's realm that copies them first;
+// - import() rejects with an error from the learner's realm (refuseImport below);
 // - host-side functions validate their input and throw only errors from the learner's realm, so
 //   learner input never triggers host warnings or host exceptions;
 // - the host `process` loses its dangerous capabilities before learner code runs.
-// --frozen-intrinsics (index.ts) is the backstop: if another route to a host object exists, it is
-// what stops learner code from changing the harness's prototypes (for example adding toJSON to
-// Object.prototype to rewrite the done message).
+// KNOWN OPEN ROUTE: near the stack limit, Node's own host callbacks (stack-trace formatting when
+// learner code reads `err.stack`, the import() machinery) can overflow and throw a RangeError from
+// the host realm into learner code. Their frames are Node's, out of the harness's reach. So
+// --frozen-intrinsics (index.ts) is load-bearing: for that route, and for any route not yet
+// found, it is what stops learner code from changing the harness's prototypes (for example adding
+// toJSON to Object.prototype to rewrite the done message).
 import { formatWithOptions } from 'node:util';
 import vm from 'node:vm';
 
@@ -201,7 +208,8 @@ function contextSetup(host, offHeapGlobals) {
 
   // Host functions throw only errors made from this realm's constructors, on purpose. A stack
   // overflow inside a host frame still produces a host RangeError: replace anything else, so no
-  // host object ever reaches learner code. Only host code throws here, so there are no proxies.
+  // host error reaches learner code through these functions. Only host code throws here, so
+  // there are no proxies.
   const guard =
     (fn) =>
     (...args) => {
@@ -458,9 +466,18 @@ const context = vm.createContext(vm.constants.DONT_CONTEXTIFY, {
 const setup = new vm.Script(`(${contextSetup})`, { filename: 'academy-setup.js' });
 const realm = setup.runInContext(context)({ log, addTimer, clearTimer, enqueue }, OFF_HEAP_GLOBALS);
 
+/**
+ * Without this, import() rejects with Node's own host-realm TypeError. Beginners have no modules,
+ * so it is refused with an error from the learner's realm. Node calls it only with
+ * --experimental-vm-modules (index.ts).
+ */
+function refuseImport() {
+  throw new realm.TypeError('Modules cannot be imported in the academy sandbox.');
+}
+
 let script;
 try {
-  script = new vm.Script(code, { filename: FILE });
+  script = new vm.Script(code, { filename: FILE, importModuleDynamically: refuseImport });
 } catch (err) {
   finish('syntax-error', errorInfo(err));
 }

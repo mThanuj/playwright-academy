@@ -14,10 +14,13 @@ import type {
  * fs reads limited to the harness file, no network, child processes, workers or addons, no
  * string code generation, and no node:sqlite, which the permission model does not cover). `vm`
  * inside the harness is defence in depth, not the boundary: it gives learner code its own realm
- * and closes the routes we know of by which harness objects could reach it (see harness.mjs).
- * --frozen-intrinsics backs that up and must stay: if another route exists, frozen host
- * intrinsics are all that stops learner code from changing the harness's prototypes and, for
- * example, rewriting its result message.
+ * and closes most of the routes we know of by which harness objects could reach it (see
+ * harness.mjs). One known route stays open: near the stack limit, Node's own callbacks can throw
+ * a host-realm RangeError into learner code. --frozen-intrinsics is load-bearing and must stay:
+ * for that route, and any route not yet found, frozen host intrinsics are all that stops learner
+ * code from changing the harness's prototypes and, for example, rewriting its result message.
+ * --experimental-vm-modules is there only so the harness can refuse import() with a learner-realm
+ * error.
  */
 export const HARNESS_PATH = fileURLToPath(new URL('./harness.mjs', import.meta.url));
 export const DEFAULT_LIMITS: SandboxLimits = {
@@ -42,6 +45,7 @@ export function buildNodeArgs(limits: SandboxLimits): string[] {
     '--disallow-code-generation-from-strings',
     '--frozen-intrinsics',
     '--no-experimental-sqlite',
+    '--experimental-vm-modules',
     '--no-warnings',
     HARNESS_PATH,
   ];

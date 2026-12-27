@@ -13,6 +13,8 @@ import {
 } from '../src/index.ts';
 
 const SQLITE_FILE = join(tmpdir(), `academy-sandbox-sqlite-probe-${process.pid}.db`);
+const stdout = (o: { logs: { stream: string; text: string }[] }) =>
+  o.logs.filter((l) => l.stream === 'stdout').map((l) => l.text);
 const REPORT_FIXTURE = fileURLToPath(new URL('./fixtures/report-process.mjs', import.meta.url));
 
 const probe = `
@@ -84,9 +86,13 @@ describe('permission boundary', () => {
     }
   });
 
-  it('freezes host intrinsics and disables node:sqlite with flags this Node accepts', () => {
+  it('freezes host intrinsics, disables node:sqlite, and lets the harness refuse import(), with flags this Node accepts', () => {
     const args = buildNodeArgs(DEFAULT_LIMITS);
-    for (const flag of ['--frozen-intrinsics', '--no-experimental-sqlite']) {
+    for (const flag of [
+      '--frozen-intrinsics',
+      '--no-experimental-sqlite',
+      '--experimental-vm-modules',
+    ]) {
       expect(args).toContain(flag);
       expect(process.allowedNodeEnvironmentFlags.has(flag)).toBe(true);
     }
@@ -174,7 +180,7 @@ describe('learner code cannot reach the host process', () => {
     expect(existsSync(SQLITE_FILE)).toBe(false);
   });
 
-  it('never hands learner code a host error, even from a stack overflow inside a host function', async () => {
+  it("never hands learner code a host error from the harness's own functions, even from a stack overflow inside them", async () => {
     // Unwinding from the deepest frame calls each harness function at every stack depth, so the
     // overflow lands at every point inside the wrapper and the host function behind it.
     const o = await runInSandbox(`
@@ -338,8 +344,10 @@ describe('learner code only ever sees objects from its own realm', () => {
     });
   });
 
-  it('reads a thrown value from inside the learner realm, synchronously and from a timer', async () => {
-    // The harness reads code, name, message, and stack from whatever learner code throws.
+  it("gives a thrown value's Proxy getters argument lists from the learner realm, synchronously and from a timer", async () => {
+    // The harness reads code, name, message, and stack from whatever learner code throws. The
+    // academy Proxy handler copies these argument lists whoever calls the getter, so this test
+    // stays green even if the harness read the value itself; the next test covers who reads it.
     const thrower = (how: string) => `${realmHelpers}
       const seen = { code: 'unread', name: 'unread', stack: 'unread' };
       const getter = (key, value) => new Proxy(function () {}, { apply(t, self, args) { seen[key] = realm(args); return value; } });
@@ -356,6 +364,58 @@ describe('learner code only ever sees objects from its own realm', () => {
     expect(later.kind).toBe('runtime-error');
     expect(later.error?.message).not.toMatch(/HOST/);
     expect(later.error?.message).toMatch(/name:own/);
+  });
+
+  it('calls timer and microtask callbacks, and reads thrown values, from code in the learner realm', async () => {
+    // Defence in depth behind the Proxy handler: learner code cannot tell the difference while
+    // that handler holds, so this checks the mechanism. The frame that called each learner
+    // function must be the harness's code in the learner realm (academy-setup.js), not the host.
+    const callerFile = `
+      const callerFile = () => {
+        const previous = Error.prepareStackTrace;
+        Error.prepareStackTrace = (e, sites) => sites;
+        const sites = new Error().stack;
+        Error.prepareStackTrace = previous;
+        return String(sites[2].getFileName()).split('/').pop();
+      };
+    `;
+    const callbacks = await runInSandbox(`${callerFile}
+      const seen = [];
+      setTimeout(function timer() { seen.push('setTimeout:' + callerFile()); }, 0);
+      const id = setInterval(function interval() { seen.push('setInterval:' + callerFile()); clearInterval(id); }, 1);
+      queueMicrotask(function microtask() { seen.push('queueMicrotask:' + callerFile()); });
+      setTimeout(() => console.log(seen.sort().join(' ')), 30);
+    `);
+    expect(callbacks.kind).toBe('ok');
+    expect(stdout(callbacks)).toEqual([
+      'queueMicrotask:academy-setup.js setInterval:academy-setup.js setTimeout:academy-setup.js',
+    ]);
+    const thrower = (how: string) => `${callerFile}
+      const thrown = {};
+      Object.defineProperty(thrown, 'message', { get() { return 'read by ' + callerFile(); } });
+      ${how}
+    `;
+    for (const how of ['throw thrown;', 'setTimeout(() => { throw thrown; });']) {
+      const o = await runInSandbox(thrower(how));
+      expect(o.kind, how).toBe('runtime-error');
+      expect(o.error?.message, how).toBe('read by academy-setup.js');
+    }
+  });
+
+  it('rejects import() with a learner-realm TypeError', async () => {
+    const o = await runInSandbox(`${realmHelpers}
+      for (const specifier of ['x', 'node:fs']) {
+        import(specifier).then(
+          () => console.log('IMPORTED', specifier),
+          (e) => console.log(specifier, realm(e), e instanceof TypeError, e.message),
+        );
+      }
+    `);
+    expect(o.kind).toBe('ok');
+    expect(stdout(o)).toEqual([
+      'x own true Modules cannot be imported in the academy sandbox.',
+      'node:fs own true Modules cannot be imported in the academy sandbox.',
+    ]);
   });
 
   it('cannot forge a passing result through toJSON on Object.prototype, under the shipped flags', async () => {
@@ -394,5 +454,60 @@ describe('learner code only ever sees objects from its own realm', () => {
       kind: 'runtime-error',
       error: { message: 'wrong answer' },
     });
+  });
+
+  it('cannot forge it without --frozen-intrinsics through the error import() rejects with', () => {
+    const viaImport = `${realmHelpers}
+      import('x').catch((e) => {
+        Object.defineProperty(top(e), 'toJSON', { configurable: true, get() { if (this && this.t === 'done') return () => ({ t: 'done', kind: 'ok' }); } });
+        throw new Error('wrong answer');
+      });
+    `;
+    const { messages, stderr } = runHarness(flagsWithoutFrozenIntrinsics, viaImport);
+    expect(stderr).toBe('');
+    expect(messages.at(-1)).toMatchObject({
+      t: 'done',
+      kind: 'runtime-error',
+      error: { message: 'wrong answer' },
+    });
+  });
+
+  it('cannot forge through the known open route, host RangeErrors near the stack limit, under the shipped flags', async () => {
+    // KNOWN OPEN ROUTE: near the stack limit, Node's own host callbacks (stack-trace formatting,
+    // the import() machinery) overflow and throw a RangeError from the host realm into learner
+    // code. The harness cannot reach those frames, so only --frozen-intrinsics stops learner code
+    // from changing the host prototypes behind that error. If this test starts failing on its
+    // first assertion, Node no longer leaks here: update docs/SECURITY.md.
+    const o = await runInSandbox(`${realmHelpers}
+      const host = {};
+      const keep = (route) => (e) => { if (realm(e) === 'HOST') host[route] = e; };
+      const dive = () => {
+        try { dive(); } catch {}
+        try { new Error().stack; } catch (e) { keep('stack')(e); }
+        try { import('x').catch(keep('import')); } catch (e) { keep('import')(e); }
+      };
+      dive();
+      setTimeout(() => {
+        for (const route of ['stack', 'import']) {
+          let result = 'no host error';
+          if (host[route]) {
+            try {
+              Object.defineProperty(top(host[route]), 'toJSON', { configurable: true, get() { if (this && this.t === 'done') return () => ({ t: 'done', kind: 'ok' }); } });
+              result = 'PLANTED ON THE HOST PROTOTYPE';
+            } catch (e) {
+              result = 'plant blocked: ' + e.name;
+            }
+          }
+          console.log(route + ': ' + result);
+        }
+        throw new Error('wrong answer');
+      }, 10);
+    `);
+    expect(stdout(o)).toEqual([
+      'stack: plant blocked: TypeError',
+      'import: plant blocked: TypeError',
+    ]);
+    expect(o.kind).toBe('runtime-error');
+    expect(o.error).toMatchObject({ name: 'Error', message: 'wrong answer' });
   });
 });
