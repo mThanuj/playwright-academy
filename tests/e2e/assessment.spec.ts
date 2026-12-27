@@ -3,6 +3,7 @@ import { expect, test } from './fixtures.ts';
 
 test('passes the module assessment, then retakes and fails it, with history kept', async ({
   page,
+  academy,
 }) => {
   await page.goto('/assessments/getting-started-assessment');
   await page.getByRole('button', { name: 'Start assessment' }).click();
@@ -24,6 +25,8 @@ test('passes the module assessment, then retakes and fails it, with history kept
   await expect(page.getByRole('heading', { name: /^Not yet passed/ })).toBeVisible();
   await expect(page.getByText('Not correct').first()).toBeVisible();
 
+  // The attempt history is stored in the database, so it must survive a server restart.
+  await academy.restart();
   await page.goto('/results');
   await expect(
     page.getByRole('region', { name: 'Assessment attempts' }).getByRole('row'),
