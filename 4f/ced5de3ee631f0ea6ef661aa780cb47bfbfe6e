@@ -1,0 +1,41 @@
+CLAUDE.md
+  s_0da001bb3e795e::t_849418710f9af5 106-107
+packages/sandbox/test/output-cap.test.ts
+  s_8528de759e2ac4::t_94f10f22e6a161 1-232
+packages/sandbox/test/sandbox.test.ts
+  s_8528de759e2ac4::t_b903be1092ed57 147-149,152,164,167,175-178,186-188
+packages/shared/src/sandbox.ts
+  s_b4f853b1a0a603::t_62b30057b8ea77 42-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "4fced5de3ee631f0ea6ef661aa780cb47bfbfe6e",
+  "prompts": {},
+  "sessions": {
+    "s_0da001bb3e795e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-af7d9255d04cce9d0",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_8528de759e2ac4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a7e59def892fb820c",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_b4f853b1a0a603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a6c7af32592fbf196",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
