@@ -40,6 +40,24 @@ export function toAttemptSummary(c: Curriculum, row: AssessmentAttempt): Assessm
   };
 }
 
+/**
+ * The explanation of a question plus its correct answer, as Markdown. A one-line answer reads as
+ * part of the sentence. An answer that spans several lines (a predicted output) goes in a fenced
+ * code block, because Markdown shows a single newline as a space and the lines would run together.
+ * The fence is longer than any run of backticks inside the answer, so the answer cannot end it.
+ */
+export function explanationWithAnswer(explanation: string, correctAnswer: string[]): string {
+  if (!correctAnswer.some((a) => /\r?\n/.test(a))) {
+    return `${explanation} Correct answer: ${correctAnswer.join(', ')}.`;
+  }
+  const blocks = correctAnswer.map((answer) => {
+    const longest = Math.max(0, ...(answer.match(/`+/g) ?? []).map((run) => run.length));
+    const fence = '`'.repeat(Math.max(3, longest + 1));
+    return `${fence}\n${answer}\n${fence}`;
+  });
+  return `${explanation}\n\nCorrect answer:\n\n${blocks.join('\n\n')}`;
+}
+
 export interface AssessmentGrade {
   items: AssessmentItemResult[];
   scorePercent: number;
@@ -75,7 +93,7 @@ export async function gradeAssessment(args: {
       earned: grade.correct ? 1 : 0,
       possible: 1,
       feedback: grade.feedback,
-      explanation: `${grade.explanation} Correct answer: ${grade.correctAnswer.join(', ')}.`,
+      explanation: explanationWithAnswer(grade.explanation, grade.correctAnswer),
       competencyIds: def.competencyIds,
     });
   }
