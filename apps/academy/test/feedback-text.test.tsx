@@ -96,6 +96,8 @@ describe('code feedback from the real grader', () => {
     expect(out).toMatch(/<code[^>]*>hello, playwright!<\/code>/);
     expect(out).toContain('Check capital letters.');
     expect(out).not.toContain('`');
+    // exactly the two spans: the e2e journey spec asserts the same two <code> elements
+    expect(out.match(/<code/g)).toHaveLength(2);
   });
   it('renders a learner line that contains a backtick or markup as text', async () => {
     for (const printed of ['a`b', '`', '`x`', '<script>alert(1)</script>', '**bold**', '[x](y)']) {

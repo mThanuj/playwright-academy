@@ -253,6 +253,10 @@ page. There is no `/practice` route yet (M3).
 
 - `src/api/client.ts` is the only place that calls `fetch`. Every response is parsed with its shared
   schema; a response that does not match is treated as an error.
+- Result panels, run output and error states show feedback through `FeedbackText`
+  (`src/components/FeedbackText.tsx`), which turns backtick code spans into `<code>` and renders
+  everything else as plain text. Quiz results label the answer boxes "Correct answer" and "Your
+  answer"; code results say "Expected" and "Your output".
 - The lesson workspace places the editor beside the content. Lesson Markdown becomes blocks
   (`markdown`, `callout`, `example`, `diagram`, `widget`, `exercise`); the names allowed for
   diagrams and widgets live in `packages/shared/src/registry.ts` (today `folder-tree` and

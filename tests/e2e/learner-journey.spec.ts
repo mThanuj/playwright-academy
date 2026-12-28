@@ -29,8 +29,14 @@ test('a new learner completes a lesson, fails then passes an exercise with a hin
   await exercise.getByRole('button', { name: 'Submit', exact: true }).click();
   await expect(exercise.getByRole('heading', { name: /^Not yet: 0%/ })).toBeVisible();
   await expect(exercise.getByText(/Check capital letters/)).toBeVisible();
+  // The feedback is written with `code spans`: they show as code, with no backticks left over.
+  const results = exercise.getByRole('region', { name: 'Results' });
+  await expect(results.locator('code')).toHaveText(['Hello, Playwright!', 'hello, playwright!']);
+  await expect(results).not.toContainText('`');
   await exercise.getByRole('button', { name: 'Show hint 1 of 3' }).click();
   await expect(exercise.getByText('Hint 1', { exact: true })).toBeVisible();
+  // Focus moves onto the new hint, so a keyboard user keeps their place and a screen reader reads it.
+  await expect(exercise.getByRole('listitem').filter({ hasText: 'Hint 1' })).toBeFocused();
   await setCode(page, 'Code for Say hello', 'console.log("Hello, Playwright!");');
   await exercise.getByRole('button', { name: 'Submit', exact: true }).click();
   await expect(exercise.getByRole('heading', { name: /^Passed: 100%/ })).toBeVisible();
