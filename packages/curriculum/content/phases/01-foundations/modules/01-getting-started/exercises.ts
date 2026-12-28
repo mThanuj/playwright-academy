@@ -282,7 +282,7 @@ const codeExercises: ExerciseDefinition[] = [
       alternatives:
         "Single quotes work in exactly the same way: `console.log('Hello, Playwright!');`. Use whichever you like, as long as both ends of the text use the same kind. You could also leave out the semicolon and the program would still work; this course writes it so that the end of every statement is clear.",
       commonMistakes: [
-        '- Different capital letters or punctuation, such as `hello, playwright!` or `Hello Playwright!`. The output is compared exactly, so the result says "Line 1 is different" and shows your output next to the expected one.',
+        '- Different capital letters or punctuation, such as `hello, playwright!` or `Hello Playwright!`. The output is compared exactly, so the result says "Line 1 is different" and shows your output and the expected line.',
         '- Leaving out the quotes: `console.log(Hello, Playwright!);` stops with `SyntaxError: missing ) after argument list`, because JavaScript tries to read the words as code.',
         '- Writing `Console.log` with a capital C. The program stops with `ReferenceError: Console is not defined`.',
         '- Opening a quote but not closing it, as in `console.log("Hello, Playwright!);`. The program stops with `SyntaxError: Invalid or unexpected token`.',
