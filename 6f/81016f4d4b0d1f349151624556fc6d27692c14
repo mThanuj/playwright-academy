@@ -1,0 +1,19 @@
+packages/sandbox/test/output-cap.test.ts
+  s_43cb17306753db::t_dc0332f7282228 226-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "6f81016f4d4b0d1f349151624556fc6d27692c14",
+  "prompts": {},
+  "sessions": {
+    "s_43cb17306753db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e4d214a7-feac-41c3-9fac-cbf8fdefd544",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
