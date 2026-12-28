@@ -97,7 +97,7 @@ This example can't be run here: it needs a real browser and a real website. The 
 
 ### Lessons and steps
 
-Each lesson is divided into steps, listed in the "Lesson steps" menu. Use "Next step" and "Previous step" to move between them, or pick any step from the menu:
+Each lesson is divided into steps. The list of steps sits under "In this lesson" (in a narrow window, open "Steps" to see it). Use "Next step" and "Previous step" to move between them, or pick any step from the list:
 
 - Learn steps explain new ideas. Observe steps show examples to look at or try.
 - Guided practice steps give you an exercise with help close by. Challenge steps give you one with less help.

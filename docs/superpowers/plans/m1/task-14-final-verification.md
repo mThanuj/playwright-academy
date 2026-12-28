@@ -8,7 +8,7 @@ superpowers:verification-before-completion.
 
 - [ ] **Fresh-clone check** (catches anything that only works because of local state):
   ```bash
-  rm -rf /tmp/pa-clone && git clone /Users/mullaguri.thanuj/playwright-learn /tmp/pa-clone
+  rm -rf /tmp/pa-clone && git clone <path-to-your-checkout> /tmp/pa-clone
   cd /tmp/pa-clone && npm ci && npm run verify
   ```
   Expected: lint, format, typecheck, unit/integration, content check, and e2e all pass.
@@ -25,7 +25,7 @@ superpowers:verification-before-completion.
 - [ ] **Public-repo hygiene:** `git ls-files | xargs grep -nIiE "apple\.com|password|secret|token" || true`
   and confirm nothing personal or secret is tracked (`data/`, `.env*`, generated Prisma client are
   ignored).
-- [ ] **Publish:** `gh repo create mThanuj/playwright-academy --public --source /Users/mullaguri.thanuj/playwright-learn --remote origin --push`
+- [ ] **Publish:** `gh repo create mThanuj/playwright-academy --public --source <path-to-your-checkout> --remote origin --push`
   (confirmed by the user earlier: public repository). If `origin` exists already, `git push -u origin main`.
 - [ ] **CI:** watch the run (`gh run watch` in the background / Monitor). If it fails, use
   superpowers:systematic-debugging, fix, commit, push, and repeat until green.

@@ -33,7 +33,7 @@ implemented and verified in M1 (nothing aspirational presented as done), the per
   explanation rules; evaluation philosophy (deterministic evidence only, advisory heuristics labelled,
   alternatives accepted, limitations reported); definition of done (spec §19, both lists);
   the learner never depends on Claude; project skills list; git rules (no AI attribution; dev
-  sandbox note: `binaries.prisma.sh` must be allowlisted for Prisma CLI in ACC environments).
+  sandbox note: `binaries.prisma.sh` must be allowlisted for Prisma CLI in network-restricted sandboxed environments).
 - `docs/PROJECT_VISION.md`: goals, learner profile, philosophy (integrated, mastery-based), non-goals.
 - `docs/ARCHITECTURE.md`: topology diagram, packages and responsibilities, request flows (lesson
   load, code submission, assessment), runtime decisions with reasons (Node 26 type stripping instead

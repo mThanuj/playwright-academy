@@ -171,7 +171,7 @@ The learner never depends on Claude: everything a learner needs must work withou
 - `package-lock.json` must resolve every package from `https://registry.npmjs.org/`. If your npm
   registry is a mirror, rewrite the `resolved` URLs back before committing: CI cannot reach private
   mirrors, and a lockfile that points at one fails the CI install.
-- Sandboxed dev environments (for example ACC): allowlist `binaries.prisma.sh` for the Prisma CLI.
+- Sandboxed dev environments (network-restricted AI coding shells): allowlist `binaries.prisma.sh` for the Prisma CLI.
   Binding `127.0.0.1` ports can fail with `EPERM` there; run `npm start` and `npm run test:e2e` in a
   normal terminal instead.
 - Prisma 7 needs an explicit `prisma generate`; `npm install` runs it. The generated client in

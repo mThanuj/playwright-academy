@@ -20,7 +20,9 @@ const prismaCli = join(
 export function runMigrations(databaseUrl: string): void {
   const r = spawnSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
     cwd: apiRoot,
-    env: { ...process.env, DATABASE_URL: databaseUrl },
+    // CHECKPOINT_DISABLE stops the Prisma CLI's update check, which would contact
+    // checkpoint.prisma.io: the academy sends nothing over the internet at run time.
+    env: { ...process.env, DATABASE_URL: databaseUrl, CHECKPOINT_DISABLE: '1' },
     encoding: 'utf8',
   });
   if (r.status !== 0) {

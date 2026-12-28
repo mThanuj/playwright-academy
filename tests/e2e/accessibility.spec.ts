@@ -20,6 +20,10 @@ for (const theme of ['light', 'dark'] as const) {
       await page.addInitScript((t) => localStorage.setItem('academy-theme', t), theme);
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // Scan the loaded page, not the loading shell that renders the h1 first.
+      await expect(page.getByText(/^Loading.*…$/)).toHaveCount(0);
+      if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+      else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
       const results = await new AxeBuilder({ page }).exclude('.monaco-editor').analyze();
       const serious = results.violations.filter(
         (v) => v.impact === 'serious' || v.impact === 'critical',
