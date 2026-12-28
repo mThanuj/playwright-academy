@@ -1,0 +1,29 @@
+apps/api/src/grading/assessments.ts
+  s_8528de759e2ac4::t_92a66bcc101603 43-60,96
+apps/api/test/assessment-correct-answer.test.ts
+  s_0da001bb3e795e::t_4139e693520071 1-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "7397678a6256e1aadd470bed867e71474a8d4cb0",
+  "prompts": {},
+  "sessions": {
+    "s_0da001bb3e795e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-af7d9255d04cce9d0",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_8528de759e2ac4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a7e59def892fb820c",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
