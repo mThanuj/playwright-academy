@@ -90,6 +90,10 @@ export function CodeEditor(props: {
                 fontSize: 14,
                 automaticLayout: true,
                 scrollBeyondLastLine: false,
+                // Beside the instructions the editor is only about 35 characters wide. Wrapped
+                // lines stay readable; a hidden horizontal scrollbar would cut them off.
+                wordWrap: 'on',
+                wrappingIndent: 'same',
                 tabSize: 2,
                 // Beginners should learn to close their own brackets and quotes.
                 autoClosingBrackets: 'never',
