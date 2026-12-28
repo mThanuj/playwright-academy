@@ -116,7 +116,7 @@ The first line is a note, so it does nothing. The third line looks like a statem
 ### What comments are for
 
 - Explaining why the code does something, for the next person who reads it. That person is often you, a few weeks later.
-- Leaving instructions. The starter code in the exercises below uses comments to tell you what to write.
+- Leaving instructions. The starter code in the exercises later in this lesson uses comments to tell you what to write.
 - Switching a line off for a moment without deleting it. Putting `//` in front of a statement is called commenting it out.
 
 ## Learn: Reading error messages
@@ -182,7 +182,7 @@ Fix one error at a time: read the name, the message and the line, change one thi
 
 ## Guided practice: Your first program
 
-Time to write your own program. The editor below already contains a comment that describes the task. Write your statement on the empty line below it.
+Time to write your own program. The exercise editor already contains a comment that describes the task. Write your statement on the empty line below it.
 
 Click "Run" as often as you like to see what your program prints. When the output matches the task exactly, click "Submit" to have it checked. If you are stuck, "Show hint" gives you a hint, one at a time.
 

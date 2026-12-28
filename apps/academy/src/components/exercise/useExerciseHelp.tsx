@@ -1,5 +1,5 @@
 import type { ExerciseStateDto, ReferenceSolution } from '@academy/shared';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { api } from '../../api/client.ts';
 import { secondaryButton } from '../buttons.ts';
 import { HintsPanel } from './HintsPanel.tsx';
@@ -13,6 +13,19 @@ export type Guarded = <T>(
 
 export function hintButtonLabel(revealed: number, hintCount: number): string {
   return revealed >= hintCount ? 'All hints shown' : `Show hint ${revealed + 1} of ${hintCount}`;
+}
+
+/**
+ * The "Show hint" button. While a request is in flight it stays enabled but reports itself as
+ * busy (`aria-disabled`), so a keyboard user does not lose focus to the page. Only when every
+ * hint is shown is it truly disabled; by then focus has moved to the last hint.
+ */
+export function hintButtonState(revealed: number, hintCount: number, hinting: boolean) {
+  return {
+    label: hintButtonLabel(revealed, hintCount),
+    disabled: revealed >= hintCount,
+    busy: hinting,
+  };
 }
 
 /**
@@ -32,11 +45,23 @@ export function useExerciseHelp(props: {
   const [confirmingSolution, setConfirmingSolution] = useState(false);
   const [loadingSolution, setLoadingSolution] = useState(false);
   const [solution, setSolution] = useState<ReferenceSolution | undefined>(undefined);
+  // The hint to move focus to after the learner asked for one.
+  const [focusHint, setFocusHint] = useState<number | undefined>(undefined);
+  // Set for the whole request, so a second press cannot ask for another hint meanwhile.
+  const hintInFlight = useRef(false);
 
   async function showHint() {
-    const result = await guarded(setHinting, () => api.nextHint(exercise.id));
+    if (hintInFlight.current) return;
+    hintInFlight.current = true;
+    let result;
+    try {
+      result = await guarded(setHinting, () => api.nextHint(exercise.id));
+    } finally {
+      hintInFlight.current = false;
+    }
     if (!result) return;
     onState({ ...state, hintsRevealed: [...state.hintsRevealed, result.hint] });
+    setFocusHint(result.hint.index);
     // Revealing a hint can change whether the solution may be shown; refresh quietly.
     void api
       .exercise(exercise.id)
@@ -58,8 +83,7 @@ export function useExerciseHelp(props: {
     else void fetchSolution(false);
   }
 
-  const revealed = state.hintsRevealed.length;
-  const allHints = revealed >= exercise.hintCount;
+  const hintButton = hintButtonState(state.hintsRevealed.length, exercise.hintCount, hinting);
 
   return {
     buttons: (
@@ -67,10 +91,11 @@ export function useExerciseHelp(props: {
         <button
           type="button"
           className={secondaryButton}
-          disabled={allHints || hinting}
+          disabled={hintButton.disabled}
+          aria-disabled={hintButton.busy || undefined}
           onClick={() => void showHint()}
         >
-          {hintButtonLabel(revealed, exercise.hintCount)}
+          {hintButton.label}
         </button>
         <button
           type="button"
@@ -85,7 +110,7 @@ export function useExerciseHelp(props: {
     lockedNote: !state.solution.available ? <p className="note">{state.solution.reason}</p> : null,
     panels: (
       <>
-        <HintsPanel hints={state.hintsRevealed} />
+        <HintsPanel hints={state.hintsRevealed} focusIndex={focusHint} />
         <SolutionPanel
           exerciseTitle={exercise.title}
           confirming={confirmingSolution ? { reason: state.solution.reason } : undefined}

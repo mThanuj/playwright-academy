@@ -2,6 +2,7 @@ import type { AssessmentItemResult, AssessmentResultResponse } from '@academy/sh
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { primaryButton, secondaryButton } from '../../components/buttons.ts';
+import { FeedbackText } from '../../components/FeedbackText.tsx';
 import { ResultPanel } from '../../components/exercise/ResultPanel.tsx';
 import { Markdown } from '../../components/Markdown.tsx';
 import { linkClass, recommendationTarget } from '../DashboardPage.tsx';
@@ -14,7 +15,7 @@ function ItemCard(props: { item: AssessmentItemResult; number: number }) {
         <div>
           <p className="note">{item.kind === 'question' ? 'Question' : 'Coding task'}</p>
           <h3 className="text-lg font-semibold tracking-tight text-ink">
-            {props.number}. {item.title}
+            {props.number}. <FeedbackText>{item.title}</FeedbackText>
           </h3>
         </div>
         <div className="text-right">
@@ -31,7 +32,11 @@ function ItemCard(props: { item: AssessmentItemResult; number: number }) {
           </p>
         </div>
       </div>
-      {item.feedback ? <p className="mt-3 max-w-[72ch] text-ink">{item.feedback}</p> : null}
+      {item.feedback ? (
+        <p className="mt-3 max-w-[72ch] text-ink">
+          <FeedbackText>{item.feedback}</FeedbackText>
+        </p>
+      ) : null}
       {item.explanation ? (
         <div className="mt-3">
           <Markdown>{item.explanation}</Markdown>
@@ -53,6 +58,8 @@ function ItemCard(props: { item: AssessmentItemResult; number: number }) {
 export function AssessmentResultView(props: {
   result: AssessmentResultResponse;
   onRetake?: () => void;
+  /** True while the next attempt is being started, so a second press cannot start another. */
+  starting?: boolean;
 }) {
   const { result } = props;
   const { assessment } = result;
@@ -123,7 +130,9 @@ export function AssessmentResultView(props: {
                 <Link to={recommendationTarget(r)} className={linkClass}>
                   {r.title}
                 </Link>
-                <p className="text-sm text-muted">{r.reason}</p>
+                <p className="text-sm text-muted">
+                  <FeedbackText>{r.reason}</FeedbackText>
+                </p>
               </li>
             ))}
           </ul>
@@ -132,8 +141,14 @@ export function AssessmentResultView(props: {
 
       <div className="flex flex-wrap gap-3">
         {props.onRetake ? (
-          <button type="button" className={primaryButton} onClick={props.onRetake}>
-            Retake assessment
+          // aria-disabled, not disabled: the button keeps keyboard focus while the attempt starts.
+          <button
+            type="button"
+            className={primaryButton}
+            aria-disabled={props.starting || undefined}
+            onClick={props.onRetake}
+          >
+            {props.starting ? 'Starting…' : 'Retake assessment'}
           </button>
         ) : (
           <Link to={`/assessments/${assessment.id}`} className={`${primaryButton} inline-block`}>

@@ -1,4 +1,5 @@
 import type { RunResponse } from '@academy/shared';
+import { FeedbackText } from '../FeedbackText.tsx';
 
 export function RunOutput(props: { run: RunResponse }) {
   const { logs, errors } = props.run;
@@ -22,7 +23,9 @@ export function RunOutput(props: { run: RunResponse }) {
       {errors.map((err, i) => (
         <div key={i} className="mt-3 border-l-4 border-danger pl-3">
           <p className="font-mono text-sm font-medium text-danger">{err.message}</p>
-          <p className="mt-1 text-ink">{err.explanation}</p>
+          <p className="mt-1 text-ink">
+            <FeedbackText>{err.explanation}</FeedbackText>
+          </p>
           {err.line ? <p className="note mt-1">on line {err.line}</p> : null}
         </div>
       ))}

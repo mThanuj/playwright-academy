@@ -87,12 +87,20 @@ describe('AssessmentResultView', () => {
   });
   it('retakes in place with a button, or by link when the page has no handler', () => {
     const noop = () => undefined;
-    expect(html(<AssessmentResultView result={result({})} onRetake={noop} />)).toContain(
-      '<button type="button" class="rounded-md px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 bg-accent text-on-accent hover:bg-accent-strong">Retake assessment</button>',
-    );
+    const button = /<button type="button"[^>]*>Retake assessment<\/button>/;
+    expect(html(<AssessmentResultView result={result({})} onRetake={noop} />)).toMatch(button);
     expect(html(<AssessmentResultView result={result({})} />)).toContain(
       'href="/assessments/getting-started-assessment"',
     );
+  });
+  it('shows "Starting…" and stays focusable while a retake is starting', () => {
+    const noop = () => undefined;
+    const idle = html(<AssessmentResultView result={result({})} onRetake={noop} />);
+    expect(idle).not.toContain('aria-disabled="');
+    const busy = html(<AssessmentResultView result={result({})} onRetake={noop} starting />);
+    expect(busy).toMatch(/<button type="button"[^>]*aria-disabled="true"[^>]*>Starting…<\/button>/);
+    expect(busy).not.toMatch(/<button[^>]*\sdisabled[\s=>]/); // not truly disabled: keeps focus
+    expect(busy).not.toContain('Retake assessment</button>');
   });
 });
 

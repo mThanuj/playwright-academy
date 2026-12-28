@@ -39,6 +39,15 @@ and it is stored whole (as JSON) on the `Submission` row.
 | `recommendations[]`      | `kind` (`lesson`, `exercise`, `module`, `reference`), `id`, `title`, `reason`, optional `lessonId`                                                                                                               |
 | `limitations[]`          | What this evaluation could not judge                                                                                                                                                                             |
 
+Learner-facing strings in a result are plain text, except a few that are written with Markdown
+`code spans` (backticks) around exact text, commands and file names: `requirements[].text` and
+`message`, `errors[].explanation`, `recommendations[].reason`, and an assessment item's `title` and
+`feedback`. The web app shows only the code spans (as code) and treats every other character as plain
+text, because some of these strings contain what the learner's program printed or what the learner
+typed. Do not rely on other Markdown (emphasis, links, lists) in those fields. `expected`, `actual`,
+`errors[].message`, `logs[].text` and `limitations[]` are plain text, shown as written. The comment on
+`RequirementResultSchema` in `packages/shared/src/evaluation.ts` lists the fields.
+
 ## Code exercises (`js-code`)
 
 `evaluateCodeSubmission` runs the learner's code once in the sandbox and checks what it printed.
@@ -202,8 +211,12 @@ otherwise its feedback is "Not yet. See the requirement details below." and its 
 each requirement with its message.
 
 Every item in the result has `title`, `correct`, `earned`, `possible`, `feedback`, `explanation`
-(for questions, the general explanation plus "Correct answer: …") and `competencyIds`; code tasks also
-carry their full `EvaluationResult`.
+(for questions, the general explanation plus the correct answer) and `competencyIds`; code tasks also
+carry their full `EvaluationResult`. The `explanation` is Markdown. A one-line correct answer ends
+the sentence ("Correct answer: node report.js."). A correct answer that spans lines (a predicted
+output) is put in a fenced code block after "Correct answer:", so each line shows on its own line
+(`explanationWithAnswer` in `apps/api/src/grading/assessments.ts`). Results stored before this
+change keep the old one-line text.
 
 ### Attempts
 
