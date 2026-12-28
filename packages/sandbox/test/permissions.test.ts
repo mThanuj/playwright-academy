@@ -180,9 +180,11 @@ describe('learner code cannot reach the host process', () => {
     expect(existsSync(SQLITE_FILE)).toBe(false);
   });
 
-  it("never hands learner code a host error from the harness's own functions, even from a stack overflow inside them", async () => {
-    // Unwinding from the deepest frame calls each harness function at every stack depth, so the
-    // overflow lands at every point inside the wrapper and the host function behind it.
+  it('never hands learner code a host error from the guarded console, timer, and microtask functions, even from a stack overflow inside them', async () => {
+    // Unwinding from the deepest frame calls each guarded function at every stack depth, so the
+    // overflow lands at every point inside the wrapper and the host function behind it. This does
+    // not cover refuseImport (the import() refusal): it is a host function that is not guarded, so
+    // a stack overflow at its entry still hands learner code a host RangeError (SECURITY.md risk 3).
     const o = await runInSandbox(`
       const seen = new Set();
       let attempts = 0;
