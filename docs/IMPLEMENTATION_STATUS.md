@@ -38,30 +38,31 @@ These runs are on the commits named, not on the final commit; Task 14 re-checks.
 
 **Local runs** on a checkout of `main` at `4752e96` (this documentation change on top):
 
-| Command                 | Result                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run lint`          | Passed                                                                                                                         |
-| `npm run format:check`  | Passed                                                                                                                         |
-| `npm run typecheck`     | Passed (no errors)                                                                                                             |
-| `npm test`              | Passed: 30 test files, 343 tests, none skipped (the launcher tests ran)                                                        |
-| `npm run content:check` | Passed: `Content OK (version cd6887c11055): …` (same counts as above)                                                          |
-| `npm run build`         | Passed (web app built)                                                                                                         |
-| `npm run test:e2e`      | Not run locally. The checkout used lives under `.claude/worktrees`, a path with a dot-directory, which hits known limitation 1 |
+| Command                 | Result                                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run lint`          | Passed                                                                                                                                                                                                 |
+| `npm run format:check`  | Passed                                                                                                                                                                                                 |
+| `npm run typecheck`     | Passed (no errors)                                                                                                                                                                                     |
+| `npm test`              | Passed: 30 test files, 343 tests, none skipped (the launcher tests ran)                                                                                                                                |
+| `npm run content:check` | Passed: `Content OK (version cd6887c11055): …` (same counts as above)                                                                                                                                  |
+| `npm run build`         | Passed (web app built)                                                                                                                                                                                 |
+| `npm run test:e2e`      | Not run locally on that checkout: it lived under `.claude/worktrees`, and at that commit a path with a dot-directory made the web app answer HTTP 500 (fixed since, see the web app serving row below) |
 
 ## Feature status
 
 ### Platform and tooling
 
-| Feature                                                                                                                | Status                         | Evidence / what is missing                                                                                                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| npm workspaces, strict TypeScript, erasable syntax only, `.ts` imports                                                 | Verified                       | `npm run typecheck`                                                                                                                                                                                         |
-| ESLint and Prettier, import-boundary rules                                                                             | Verified                       | `npm run lint`, `npm run format:check`                                                                                                                                                                      |
-| Web app builds for production (Vite, Tailwind, bundled Monaco)                                                         | Verified                       | `npm run build`                                                                                                                                                                                             |
-| Shared zod contracts (content, API, `EvaluationResult`, sandbox types)                                                 | Verified                       | `npm test` (shared project)                                                                                                                                                                                 |
-| Launcher `apps/api/src/main.ts`: migrate, listen on `127.0.0.1`, `/api/health`, stop on `SIGTERM`, port-in-use message | Verified                       | `npm test` (`apps/api/test/launcher.test.ts`, ran and passed in CI run 52051829671 and locally); `npm run test:e2e` starts it too                                                                           |
-| `npm start` script (runs the web build first through `prestart`, then the launcher)                                    | Implemented (not yet verified) | The build and the launcher are each verified separately; the combined script was not run as a check                                                                                                         |
-| `npm run dev` (watch server plus Vite proxy)                                                                           | Implemented (not yet verified) | Not exercised by any automated test                                                                                                                                                                         |
-| CI workflow (lint, format, typecheck, test, content check, e2e)                                                        | Verified                       | Green runs [52051531286](https://github.com/mThanuj/playwright-academy/actions/runs/52051531286) and [52051829671](https://github.com/mThanuj/playwright-academy/actions/runs/52051829671) on ubuntu-latest |
+| Feature                                                                                                                                                 | Status                         | Evidence / what is missing                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm workspaces, strict TypeScript, erasable syntax only, `.ts` imports                                                                                  | Verified                       | `npm run typecheck`                                                                                                                                                                                         |
+| ESLint and Prettier, import-boundary rules                                                                                                              | Verified                       | `npm run lint`, `npm run format:check`                                                                                                                                                                      |
+| Web app builds for production (Vite, Tailwind, bundled Monaco)                                                                                          | Verified                       | `npm run build`                                                                                                                                                                                             |
+| Built web app served by the API: static assets, `index.html` fallback for browser routes, also from a path under a dot-directory, dotfiles never served | Verified                       | `npm test` (api project, `static-serving.test.ts`, in-process; a real browser and server are covered by `npm run test:e2e`)                                                                                 |
+| Shared zod contracts (content, API, `EvaluationResult`, sandbox types)                                                                                  | Verified                       | `npm test` (shared project)                                                                                                                                                                                 |
+| Launcher `apps/api/src/main.ts`: migrate, listen on `127.0.0.1`, `/api/health`, stop on `SIGTERM`, port-in-use message                                  | Verified                       | `npm test` (`apps/api/test/launcher.test.ts`, ran and passed in CI run 52051829671 and locally); `npm run test:e2e` starts it too                                                                           |
+| `npm start` script (runs the web build first through `prestart`, then the launcher)                                                                     | Implemented (not yet verified) | The build and the launcher are each verified separately; the combined script was not run as a check                                                                                                         |
+| `npm run dev` (watch server plus Vite proxy)                                                                                                            | Implemented (not yet verified) | Not exercised by any automated test                                                                                                                                                                         |
+| CI workflow (lint, format, typecheck, test, content check, e2e)                                                                                         | Verified                       | Green runs [52051531286](https://github.com/mThanuj/playwright-academy/actions/runs/52051531286) and [52051829671](https://github.com/mThanuj/playwright-academy/actions/runs/52051829671) on ubuntu-latest |
 
 ### Content and curriculum engine
 
@@ -122,33 +123,25 @@ These runs are on the commits named, not on the final commit; Task 14 re-checks.
 
 ## Known limitations
 
-1. **A repository path that contains a dot-directory breaks the web app.** If any folder in the path
-   to the repository starts with a dot (for example `~/.projects/playwright-learn`, or a checkout
-   under `.claude/worktrees`), the page fallback (`res.sendFile` with the absolute path) is refused by
-   Express's default dotfile handling, and every page request fails. Checked in process with
-   `light-my-request` against a build output under a dot-directory: `/` and `/curriculum` returned
-   HTTP 500 from the generic error handler (an earlier note described the status as 404), while files under `/assets` were still served. Workaround: keep the repository in
-   a path with no dot-directory. Suggested fix (out of scope for M1 docs): serve `index.html` with
-   `res.sendFile('index.html', { root: staticDir })`.
-2. **Practice environments are not available yet** (M3). There is no `:4500` listener, no
+1. **Practice environments are not available yet** (M3). There is no `:4500` listener, no
    playgrounds and no practice route. See [PRACTICE_ENVIRONMENTS.md](PRACTICE_ENVIRONMENTS.md).
-3. **Only output is graded** (M1). Exercises report that code style is not judged. Quality rules,
+2. **Only output is graded** (M1). Exercises report that code style is not judged. Quality rules,
    function-call grading and Playwright runs come in M2 to M5.
-4. **Sandbox residual risks.** The sandbox is a safety net for a single local learner, not a security
+3. **Sandbox residual risks.** The sandbox is a safety net for a single local learner, not a security
    boundary against a hostile one. One known route by which a host object can reach learner code is
    open and held shut only by `--frozen-intrinsics`. Full list: [SECURITY.md](SECURITY.md#what-the-sandbox-does-not-guarantee).
-5. **Port-restricted shells.** In an environment that forbids listening on `127.0.0.1`, the launcher
+4. **Port-restricted shells.** In an environment that forbids listening on `127.0.0.1`, the launcher
    tests skip (unless `CI` is set) and `npm run test:e2e` cannot run. Run them in a normal terminal
    or in CI.
-6. **Operating systems.** Development is on macOS and CI runs Linux (`ubuntu-latest`). Windows is not
+5. **Operating systems.** Development is on macOS and CI runs Linux (`ubuntu-latest`). Windows is not
    verified yet; a Windows job is planned for M2.
-7. **Dev sandbox note.** In restricted developer environments the Prisma command line needs network
+6. **Dev sandbox note.** In restricted developer environments the Prisma command line needs network
    access to `binaries.prisma.sh` to install its engines.
 
 ## What Task 14 must do before M1 is called done
 
-- Run `npm run verify` (including `test:e2e`) on the final commit, locally in a path without a
-  dot-directory, and check that CI is green on that commit.
+- Run `npm run verify` (including `test:e2e`) on the final commit, locally, and check that CI is
+  green on that commit.
 - Re-check [SECURITY.md](SECURITY.md) and [ASSESSMENT_ENGINE.md](ASSESSMENT_ENGINE.md) against the
   final code, and the rows above that name a CI run (they cite earlier commits).
 - Update the date and commit here, and update [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
