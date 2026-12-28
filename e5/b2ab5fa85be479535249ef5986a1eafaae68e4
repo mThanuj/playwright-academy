@@ -1,0 +1,53 @@
+apps/academy/src/components/FeedbackText.tsx
+  s_b4f853b1a0a603::t_ddbd48b18139bb 1-45
+apps/academy/src/components/States.tsx
+  s_8528de759e2ac4::t_d4269af9f42e0e 3,17-19
+apps/academy/src/components/exercise/QuizExercise.tsx
+  s_8528de759e2ac4::t_afab1b75c17446 13,115-119
+apps/academy/src/components/exercise/ResultPanel.tsx
+  s_8528de759e2ac4::t_050272f99fd5e5 5,20-32,40-43,46-47,50-51,83,85-89,93,99,116-118,167-169
+apps/academy/src/components/exercise/RunOutput.tsx
+  s_8528de759e2ac4::t_fef34512bd9434 2,26-28
+apps/academy/src/pages/assessment/AssessmentResultView.tsx
+  s_0da001bb3e795e::t_9b56ae1642fca9 5,18,35-39,131-133
+apps/academy/test/feedback-text.test.tsx
+  s_0da001bb3e795e::t_f0edceaa58e59f 1-270
+apps/academy/test/real-results.ts
+  s_0da001bb3e795e::t_51087a8132bd6c 1-143
+packages/shared/src/api.ts
+  s_0da001bb3e795e::t_c2ac4374e6705c 246
+packages/shared/src/evaluation.ts
+  s_0da001bb3e795e::t_2a7b258f812b92 14-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "e5b2ab5fa85be479535249ef5986a1eafaae68e4",
+  "prompts": {},
+  "sessions": {
+    "s_0da001bb3e795e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-af7d9255d04cce9d0",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_8528de759e2ac4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a7e59def892fb820c",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_b4f853b1a0a603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a6c7af32592fbf196",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
