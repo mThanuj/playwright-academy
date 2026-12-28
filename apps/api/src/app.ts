@@ -25,7 +25,9 @@ export function createApp(deps: AppDeps): express.Express {
   if (deps.staticDir && existsSync(join(deps.staticDir, 'index.html'))) {
     const staticDir = deps.staticDir;
     app.use(express.static(staticDir, { index: false, maxAge: '1h' }));
-    app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(join(staticDir, 'index.html')));
+    // `root` makes send check dotfiles only on the part below it, so a repository under a
+    // dot-directory (for example ~/.projects or .claude/worktrees) is still served.
+    app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile('index.html', { root: staticDir }));
   }
   app.use(errorMiddleware);
   return app;

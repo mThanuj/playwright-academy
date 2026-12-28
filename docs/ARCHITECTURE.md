@@ -242,7 +242,10 @@ Behaviour that applies to the exercise endpoints:
   graded only through their assessment. The content validator guarantees that an exercise in no
   lesson is in an assessment.
 - Static files: `express.static` serves the built app (`index: false`, `maxAge: 1h`), and every
-  `GET` outside `/api` falls back to `index.html` so that browser routes work after a reload.
+  `GET` outside `/api` falls back to `index.html` so that browser routes work after a reload. The
+  fallback calls `res.sendFile('index.html', { root: staticDir })`, so the repository can live under
+  a dot-directory (for example `~/.projects` or `.claude/worktrees`); a request for a dotfile such as
+  `/.env` is never served and gets `index.html` like any other unknown path.
 
 ## Web app (`apps/academy`)
 
@@ -299,10 +302,4 @@ These are places where the code, which this document follows, differs from
 
 ## Known limitations
 
-- A repository path that contains a dot-directory (for example a checkout under `.claude/worktrees`)
-  breaks the web app: the page fallback uses `res.sendFile` with the absolute path, and Express's
-  default dotfile handling refuses it. Checked in process with `light-my-request`: `/` and every
-  browser route returned an error response (HTTP 500 from the generic error handler), while files
-  under `/assets` were still served. Keep the repository in a path with no dot-directory. This is
-  recorded in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#known-limitations).
 - Practice environments, the learner CLI and the learner workspace do not exist yet.

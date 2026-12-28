@@ -144,9 +144,12 @@ describe('runInSandbox: errors', () => {
   });
 
   it('reports infinite recursion that prints as a RangeError, well before the time limit', async () => {
-    // The classic missing base case. The stack overflows inside console.log at some depth.
+    // The classic missing base case. The stack overflows inside console.log at some depth, about
+    // 10 000 calls in. The entry cap (5000 by default) would end this run first, so it is lifted
+    // here: this test is about the overflow, and output-cap.test.ts covers the cap.
     const o = await runInSandbox(
       'function countDown(n) { console.log(n); countDown(n - 1); }\ncountDown(3);',
+      { maxLogEntries: 100_000 },
     );
     expect(o.kind).toBe('runtime-error');
     expect(o.error).toMatchObject({
@@ -158,8 +161,10 @@ describe('runInSandbox: errors', () => {
   });
 
   it('keeps printing after a stack overflow that the program catches', async () => {
+    // Prints about 10 000 lines before the overflow, so the entry cap is lifted (see above).
     const o = await runInSandbox(
       'function f(n) { console.log(n); f(n + 1); }\ntry { f(0); } catch (e) { console.log("caught", e.name); }',
+      { maxLogEntries: 100_000 },
     );
     expect(o.kind).toBe('ok');
     expect(stdout(o).at(-1)).toBe('caught RangeError');
@@ -167,8 +172,10 @@ describe('runInSandbox: errors', () => {
   });
 
   it('keeps output working when a stack overflow lands anywhere inside console.log', async () => {
-    // Unwinding calls console.log at every stack depth, so the overflow hits every point of it.
-    const o = await runInSandbox(`
+    // Unwinding calls console.log at every stack depth (about 7000 of them), so the overflow hits
+    // every point of it. The entry cap is lifted so that every depth gets to print.
+    const o = await runInSandbox(
+      `
       const names = new Set();
       const dive = (n) => {
         try { dive(n + 1); } catch {}
@@ -176,7 +183,9 @@ describe('runInSandbox: errors', () => {
       };
       dive(0);
       console.log('after', [...names].join(','));
-    `);
+    `,
+      { maxLogEntries: 100_000 },
+    );
     expect(o.kind).toBe('ok');
     expect(stdout(o).at(-1)).toBe('after RangeError');
   });

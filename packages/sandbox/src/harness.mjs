@@ -1,5 +1,6 @@
 // Runs INSIDE the locked-down child process (see index.ts for the flags).
-// Protocol: reads one JSON request from stdin: { code: string, timeoutMs: number, maxOutputBytes: number }.
+// Protocol: reads one JSON request from stdin:
+//   { code: string, timeoutMs: number, maxOutputBytes: number, maxLogEntries: number }.
 // Writes newline-delimited JSON to stdout:
 //   {"t":"log","s":"stdout"|"stderr","x":"text"}      one per console call, in order
 //   {"t":"done","kind":"ok"|"runtime-error"|"syntax-error"|"timeout"|"output-limit","error"?:{...}}
@@ -18,16 +19,22 @@
 //   and Node's vm reads `stack` from C++. Plain functions get no host objects that way; Proxy
 //   traps would get argument lists and descriptors made in the calling realm, so every Proxy gets
 //   a handler from the learner's realm that copies them first;
-// - import() rejects with an error from the learner's realm (refuseImport below);
-// - host-side functions validate their input and throw only errors from the learner's realm, so
-//   learner input never triggers host warnings or host exceptions;
+// - import() rejects with an error from the learner's realm (refuseImport below), except when a
+//   stack overflow lands at refuseImport's own entry (see the known open route);
+// - the host functions behind console, timers and microtasks (wrapped by `guard` in contextSetup)
+//   validate their input and throw only errors from the learner's realm, so learner input does
+//   not trigger host warnings or host exceptions, and a host RangeError from a stack overflow
+//   inside them is replaced by one from the learner's realm. refuseImport is not one of these
+//   functions: Node calls it directly and it is not wrapped;
 // - the host `process` loses its dangerous capabilities before learner code runs.
-// KNOWN OPEN ROUTE: near the stack limit, Node's own host callbacks (stack-trace formatting when
-// learner code reads `err.stack`, the import() machinery) can overflow and throw a RangeError from
-// the host realm into learner code. Their frames are Node's, out of the harness's reach. So
-// --frozen-intrinsics (index.ts) is load-bearing: for that route, and for any route not yet
-// found, it is what stops learner code from changing the harness's prototypes (for example adding
-// toJSON to Object.prototype to rewrite the done message).
+// KNOWN OPEN ROUTE: near the stack limit, host code can overflow and throw a RangeError from the
+// host realm into learner code: Node's own callbacks (stack-trace formatting when learner code
+// reads `err.stack`, the import() machinery) and the harness's own refuseImport, which is itself a
+// host function (a stack overflow at its entry hands learner code a host RangeError; it is not
+// moved into the learner realm, see docs/SECURITY.md risk 3). Most of these frames are Node's, out
+// of the harness's reach. So --frozen-intrinsics (index.ts) is load-bearing: for that route, and
+// for any route not yet found, it is what stops learner code from changing the harness's
+// prototypes (for example adding toJSON to Object.prototype to rewrite the done message).
 import { formatWithOptions } from 'node:util';
 import vm from 'node:vm';
 
@@ -182,7 +189,7 @@ process.on('unhandledRejection', (reason) => finish('runtime-error', errorInfo(r
 let input = '';
 process.stdin.setEncoding('utf8');
 for await (const chunk of process.stdin) input += chunk;
-const { code, timeoutMs, maxOutputBytes } = JSON.parse(input);
+const { code, timeoutMs, maxOutputBytes, maxLogEntries } = JSON.parse(input);
 
 for (const name of PROCESS_CAPABILITIES) delete process[name];
 
@@ -382,7 +389,11 @@ function received(value) {
 
 const format = (args) =>
   formatWithOptions({ colors: false, depth: 4, customInspect: false }, ...args);
+// What the real stdout would print: each console call costs its text plus a newline, so an empty
+// line costs one byte and the queue in `send` cannot grow past the cap. The parent counts the same.
+const NEWLINE_BYTES = 1;
 let outputBytes = 0;
+let entries = 0;
 function log(stream, args) {
   if (finished) return;
   let text;
@@ -400,17 +411,19 @@ function log(stream, args) {
       clip(`console could not print this value: ${read.message}`, MAX_MESSAGE_LENGTH),
     );
   }
-  const size = Buffer.byteLength(text);
-  if (outputBytes + size > maxOutputBytes) {
-    const remaining = maxOutputBytes - outputBytes;
-    if (remaining > 0)
-      send({ t: 'log', s: stream, x: Buffer.from(text).subarray(0, remaining).toString() });
+  const size = Buffer.byteLength(text) + NEWLINE_BYTES;
+  if (entries >= maxLogEntries || outputBytes + size > maxOutputBytes) {
+    // Keep the part of the line that fits, with its newline, inside the cap.
+    const room = maxOutputBytes - outputBytes - NEWLINE_BYTES;
+    if (entries < maxLogEntries && room > 0)
+      send({ t: 'log', s: stream, x: Buffer.from(text).subarray(0, room).toString() });
     outputBytes = maxOutputBytes;
     finish('output-limit');
     // Stop the learner's synchronous loop: throwing is caught by runInContext below.
     throw new realm.Error('ACADEMY_OUTPUT_LIMIT');
   }
   outputBytes += size;
+  entries += 1;
   send({ t: 'log', s: stream, x: text });
 }
 
@@ -469,7 +482,8 @@ const realm = setup.runInContext(context)({ log, addTimer, clearTimer, enqueue }
 /**
  * Without this, import() rejects with Node's own host-realm TypeError. Beginners have no modules,
  * so it is refused with an error from the learner's realm. Node calls it only with
- * --experimental-vm-modules (index.ts).
+ * --experimental-vm-modules (index.ts). This is a host function, not one of the guarded ones: a
+ * stack overflow at its entry hands learner code a host RangeError (docs/SECURITY.md risk 3).
  */
 function refuseImport() {
   throw new realm.TypeError('Modules cannot be imported in the academy sandbox.');
