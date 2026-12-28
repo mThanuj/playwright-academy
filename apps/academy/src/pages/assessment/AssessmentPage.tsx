@@ -167,7 +167,8 @@ function AttemptView(props: {
   }
 
   async function runTask(exerciseId: string) {
-    if (runsInFlight.current.has(exerciseId)) return;
+    // Run stays focusable while busy (aria-disabled), so presses must be ignored here instead.
+    if (submitting || runsInFlight.current.has(exerciseId)) return;
     runsInFlight.current.add(exerciseId);
     setRunning(exerciseId);
     setError(undefined);
@@ -251,7 +252,7 @@ function AttemptView(props: {
               <button
                 type="button"
                 className={secondaryButton}
-                disabled={running === e.id || submitting}
+                aria-disabled={running === e.id || submitting || undefined}
                 onClick={() => void runTask(e.id)}
               >
                 {running === e.id ? 'Running…' : 'Run'}

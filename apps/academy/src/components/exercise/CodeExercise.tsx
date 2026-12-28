@@ -134,10 +134,12 @@ export function CodeExercise(props: {
       </p>
 
       <div className="flex flex-wrap gap-3">
+        {/* aria-disabled, not disabled: a disabled button drops keyboard focus to the page. The
+            runInFlight guard in runCode ignores presses while a run is in flight. */}
         <button
           type="button"
           className={secondaryButton}
-          disabled={running}
+          aria-disabled={running || undefined}
           onClick={() => void runCode()}
         >
           {running ? 'Running…' : 'Run'}

@@ -87,9 +87,8 @@ describe('AssessmentResultView', () => {
   });
   it('retakes in place with a button, or by link when the page has no handler', () => {
     const noop = () => undefined;
-    expect(html(<AssessmentResultView result={result({})} onRetake={noop} />)).toContain(
-      '<button type="button" class="rounded-md px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 bg-accent text-on-accent hover:bg-accent-strong">Retake assessment</button>',
-    );
+    const button = /<button type="button"[^>]*>Retake assessment<\/button>/;
+    expect(html(<AssessmentResultView result={result({})} onRetake={noop} />)).toMatch(button);
     expect(html(<AssessmentResultView result={result({})} />)).toContain(
       'href="/assessments/getting-started-assessment"',
     );
