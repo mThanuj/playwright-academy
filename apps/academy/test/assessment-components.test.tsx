@@ -93,6 +93,15 @@ describe('AssessmentResultView', () => {
       'href="/assessments/getting-started-assessment"',
     );
   });
+  it('shows "Starting…" and stays focusable while a retake is starting', () => {
+    const noop = () => undefined;
+    const idle = html(<AssessmentResultView result={result({})} onRetake={noop} />);
+    expect(idle).not.toContain('aria-disabled="');
+    const busy = html(<AssessmentResultView result={result({})} onRetake={noop} starting />);
+    expect(busy).toMatch(/<button type="button"[^>]*aria-disabled="true"[^>]*>Starting…<\/button>/);
+    expect(busy).not.toMatch(/<button[^>]*\sdisabled[\s=>]/); // not truly disabled: keeps focus
+    expect(busy).not.toContain('Retake assessment</button>');
+  });
 });
 
 describe('Markdown headingIds', () => {

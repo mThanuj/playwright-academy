@@ -58,6 +58,8 @@ function ItemCard(props: { item: AssessmentItemResult; number: number }) {
 export function AssessmentResultView(props: {
   result: AssessmentResultResponse;
   onRetake?: () => void;
+  /** True while the next attempt is being started, so a second press cannot start another. */
+  starting?: boolean;
 }) {
   const { result } = props;
   const { assessment } = result;
@@ -139,8 +141,14 @@ export function AssessmentResultView(props: {
 
       <div className="flex flex-wrap gap-3">
         {props.onRetake ? (
-          <button type="button" className={primaryButton} onClick={props.onRetake}>
-            Retake assessment
+          // aria-disabled, not disabled: the button keeps keyboard focus while the attempt starts.
+          <button
+            type="button"
+            className={primaryButton}
+            aria-disabled={props.starting || undefined}
+            onClick={props.onRetake}
+          >
+            {props.starting ? 'Starting…' : 'Retake assessment'}
           </button>
         ) : (
           <Link to={`/assessments/${assessment.id}`} className={`${primaryButton} inline-block`}>

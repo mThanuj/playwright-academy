@@ -19,6 +19,7 @@ import { PageHeader } from '../../components/PageHeader.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { formatDateTime, formatPercent } from '../../lib/format.ts';
+import { createSingleFlight } from '../../lib/single-flight.ts';
 import { linkClass } from '../DashboardPage.tsx';
 import { AssessmentResultView } from './AssessmentResultView.tsx';
 import { countUnanswered, hasUnsavedAnswers, leavesPage } from './attempt.ts';
@@ -318,6 +319,8 @@ export function AssessmentPage() {
   const [result, setResult] = useState<AssessmentResultResponse | undefined>(undefined);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<ApiError | undefined>(undefined);
+  // A double-click on "Retake assessment" must start one attempt, not two.
+  const [once] = useState(createSingleFlight);
 
   // Navigating to a different assessment starts from its overview.
   const [shownId, setShownId] = useState(assessmentId);
@@ -327,18 +330,20 @@ export function AssessmentPage() {
     setResult(undefined);
   }
 
-  async function start() {
-    setStarting(true);
-    setStartError(undefined);
-    try {
-      const started = await api.startAssessment(assessmentId);
-      setResult(undefined);
-      setAttempt(started);
-    } catch (e) {
-      setStartError(toApiError(e));
-    } finally {
-      setStarting(false);
-    }
+  function start() {
+    return once(async () => {
+      setStarting(true);
+      setStartError(undefined);
+      try {
+        const started = await api.startAssessment(assessmentId);
+        setResult(undefined);
+        setAttempt(started);
+      } catch (e) {
+        setStartError(toApiError(e));
+      } finally {
+        setStarting(false);
+      }
+    });
   }
 
   function submitted(graded: AssessmentResultResponse) {
@@ -376,7 +381,7 @@ export function AssessmentPage() {
       {attempt ? (
         <AttemptView key={attempt.attemptId} attempt={attempt} onSubmitted={submitted} />
       ) : result ? (
-        <AssessmentResultView result={result} onRetake={() => void start()} />
+        <AssessmentResultView result={result} onRetake={() => void start()} starting={starting} />
       ) : (
         <Overview data={data} starting={starting} onStart={() => void start()} />
       )}
