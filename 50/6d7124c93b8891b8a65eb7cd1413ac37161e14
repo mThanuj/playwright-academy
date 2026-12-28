@@ -1,0 +1,35 @@
+apps/api/src/app.ts
+  s_b4f853b1a0a603::t_75a1721e6cf728 28-30
+apps/api/test/static-serving.test.ts
+  s_8528de759e2ac4::t_141f4fc0419afa 1-91
+docs/ARCHITECTURE.md
+  s_b4f853b1a0a603::t_e8cf0f7e094324 245-248
+docs/IMPLEMENTATION_STATUS.md
+  s_8528de759e2ac4::t_907a03a3b6f7a8 41-49,55-65,126,128,130,133,136,138,143-144
+docs/TESTING_STRATEGY.md
+  s_8528de759e2ac4::t_e07ad9aaa6dd0d 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "506d7124c93b8891b8a65eb7cd1413ac37161e14",
+  "prompts": {},
+  "sessions": {
+    "s_8528de759e2ac4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a7e59def892fb820c",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_b4f853b1a0a603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a6c7af32592fbf196",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
