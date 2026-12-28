@@ -1,0 +1,35 @@
+apps/academy/src/lib/single-flight.ts
+  s_0da001bb3e795e::t_64bd3a9e15fafb 1-18
+apps/academy/src/pages/assessment/AssessmentPage.tsx
+  s_0da001bb3e795e::t_68baf7cbbba051 22,322-323,333-346,384
+apps/academy/src/pages/assessment/AssessmentResultView.tsx
+  s_0da001bb3e795e::t_d6266717a796d2 61-62,144-151
+apps/academy/test/assessment-components.test.tsx
+  s_b4f853b1a0a603::t_385c16c62b0dc7 96-104
+apps/academy/test/single-flight.test.ts
+  s_0da001bb3e795e::t_0effe361c43015 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "32267e4968aba82d60978f75171550ee227189d2",
+  "prompts": {},
+  "sessions": {
+    "s_0da001bb3e795e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-af7d9255d04cce9d0",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    },
+    "s_b4f853b1a0a603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a6c7af32592fbf196",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
