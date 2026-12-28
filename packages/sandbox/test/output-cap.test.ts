@@ -223,9 +223,19 @@ describe('output cap: near the stack limit', () => {
       };
       near(0);
     `);
-    expect(o.kind).toBe('output-limit');
-    expect(o.truncated).toBe(true);
-    expect(o.logs.length).toBeGreaterThan(0);
+    // How close `near` gets to the limit depends on the platform's frame sizes. Where the margin
+    // is enough, the cap ends the run (macOS). Where console.log itself overflows the stack, the
+    // learner gets a RangeError from their own realm (Linux CI). Either is a clean, fast end; the
+    // old failure was memory-limit with every line lost.
+    expect(o.kind).not.toBe('memory-limit');
+    expect(o.kind).not.toBe('timeout');
+    if (o.kind === 'output-limit') {
+      expect(o.truncated).toBe(true);
+      expect(o.logs.length).toBeGreaterThan(0);
+    } else {
+      expect(o.kind).toBe('runtime-error');
+      expect(o.error?.name).toBe('RangeError');
+    }
     expect(o.logs.length).toBeLessThanOrEqual(5_000);
     expect(o.durationMs).toBeLessThan(3_000);
   });
