@@ -1,10 +1,15 @@
-import type { SubmissionDetailResponse } from '@academy/shared';
+import type { EvaluationResult, SubmissionDetailResponse } from '@academy/shared';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../../api/client.ts';
 import { useApi } from '../../api/useApi.ts';
 import { CodeEditor } from '../../components/editor/CodeEditor.tsx';
-import { ResultPanel } from '../../components/exercise/ResultPanel.tsx';
+import {
+  CODE_ANSWER_LABELS,
+  QUIZ_ANSWER_LABELS,
+  ResultPanel,
+  type AnswerLabels,
+} from '../../components/exercise/ResultPanel.tsx';
 import { PageHeader } from '../../components/PageHeader.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { StatusBadge } from '../../components/StatusBadge.tsx';
@@ -24,70 +29,58 @@ function Section(props: { id: string; title: string; children: ReactNode }) {
 
 const noop = () => undefined;
 
-function Submitted(props: { payload: SubmissionDetailResponse['submission']['payload'] }) {
-  const { payload } = props;
-  if (payload.kind === 'code') {
-    return <CodeEditor value={payload.code} onChange={noop} label="Your submitted code" readOnly />;
-  }
+type Payload = SubmissionDetailResponse['submission']['payload'];
+
+/** Quiz results compare answers; code results compare printed output. */
+export function answerLabelsFor(kind: Payload['kind']): AnswerLabels {
+  return kind === 'quiz' ? QUIZ_ANSWER_LABELS : CODE_ANSWER_LABELS;
+}
+
+/**
+ * A quiz submission stores option IDs ("b"), which mean nothing to a learner. The graded result
+ * already holds the text of each answer (the option text, or what the learner typed), so show
+ * that, matched to the question by ID.
+ */
+function SubmittedAnswers(props: {
+  answers: Extract<Payload, { kind: 'quiz' }>['answers'];
+  result: EvaluationResult;
+}) {
   return (
     <ol className="space-y-3">
-      {payload.answers.map((a, i) => (
-        <li key={`${a.questionId}-${a.variantIndex}`} className="rounded-md border border-line p-3">
-          <p className="note">Question {i + 1}</p>
-          {a.answer.some((x) => x.trim() !== '') ? (
-            <ul className="mt-1 space-y-1">
-              {a.answer.map((x, j) => (
-                <li key={j} className="whitespace-pre-wrap font-mono text-sm text-ink">
-                  {x}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1 text-muted">No answer given.</p>
-          )}
-        </li>
-      ))}
+      {props.answers.map((a, i) => {
+        const shown = props.result.requirements.find((r) => r.criterionId === a.questionId)?.actual;
+        const hasAnswer = a.answer.some((x) => x.trim() !== '') && shown?.trim();
+        return (
+          <li
+            key={`${a.questionId}-${a.variantIndex}`}
+            className="rounded-md border border-line p-3"
+          >
+            <p className="note">Question {i + 1}</p>
+            {hasAnswer ? (
+              <p className="mt-1 whitespace-pre-wrap font-mono text-sm text-ink">{shown}</p>
+            ) : (
+              <p className="mt-1 text-muted">No answer given.</p>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
-export function SubmissionReportPage() {
-  const { submissionId = '' } = useParams();
-  const { data, error, loading, reload } = useApi(
-    () => api.submission(submissionId),
-    [submissionId],
-  );
-
-  if (loading && !data) {
-    return (
-      <>
-        <PageHeader title="Report" />
-        <LoadingState />
-      </>
-    );
+function Submitted(props: { payload: Payload; result: EvaluationResult }) {
+  const { payload } = props;
+  if (payload.kind === 'code') {
+    return <CodeEditor value={payload.code} onChange={noop} label="Your submitted code" readOnly />;
   }
-  if (error || !data) {
-    return (
-      <>
-        <PageHeader title="Report" />
-        {error ? <ErrorState error={error} onRetry={reload} /> : null}
-        <p className="mt-6">
-          <Link to="/results" className={linkClass}>
-            Back to your results
-          </Link>
-        </p>
-      </>
-    );
-  }
+  return <SubmittedAnswers answers={payload.answers} result={props.result} />;
+}
 
-  const { submission, result } = data;
+/** Everything under the page header: summary, feedback, and what was submitted. */
+export function ReportBody(props: { data: SubmissionDetailResponse }) {
+  const { submission, result } = props.data;
   return (
     <>
-      <PageHeader
-        title={`Report: ${submission.exerciseTitle}`}
-        description={`Submitted ${formatDateTime(submission.createdAt)}`}
-      />
-
       <Section id="summary-heading" title="Summary">
         <p className="flex flex-wrap items-center gap-3">
           <StatusBadge status={result.status} />
@@ -124,11 +117,17 @@ export function SubmissionReportPage() {
       </Section>
 
       <Section id="feedback-heading" title="Feedback">
-        <ResultPanel result={result} headingLevel={3} />
+        {/* A report is opened to be read from the top, so the panel must not take focus. */}
+        <ResultPanel
+          result={result}
+          headingLevel={3}
+          answerLabels={answerLabelsFor(submission.payload.kind)}
+          focusOnMount={false}
+        />
       </Section>
 
       <Section id="submission-heading" title="Your submission">
-        <Submitted payload={submission.payload} />
+        <Submitted payload={submission.payload} result={result} />
       </Section>
 
       {submission.lessonId ? (
@@ -138,6 +137,47 @@ export function SubmissionReportPage() {
           </Link>
         </p>
       ) : null}
+    </>
+  );
+}
+
+export function SubmissionReportPage() {
+  const { submissionId = '' } = useParams();
+  const { data, error, loading, reload } = useApi(
+    () => api.submission(submissionId),
+    [submissionId],
+  );
+
+  if (loading && !data) {
+    return (
+      <>
+        <PageHeader title="Report" />
+        <LoadingState />
+      </>
+    );
+  }
+  if (error || !data) {
+    return (
+      <>
+        <PageHeader title="Report" />
+        {error ? <ErrorState error={error} onRetry={reload} /> : null}
+        <p className="mt-6">
+          <Link to="/results" className={linkClass}>
+            Back to your results
+          </Link>
+        </p>
+      </>
+    );
+  }
+
+  const { submission } = data;
+  return (
+    <>
+      <PageHeader
+        title={`Report: ${submission.exerciseTitle}`}
+        description={`Submitted ${formatDateTime(submission.createdAt)}`}
+      />
+      <ReportBody data={data} />
     </>
   );
 }
