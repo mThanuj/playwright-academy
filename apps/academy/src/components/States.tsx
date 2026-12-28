@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ApiError } from '../api/client.ts';
+import { FeedbackText } from './FeedbackText.tsx';
 
 export function LoadingState(props: { label?: string }) {
   return (
@@ -13,7 +14,9 @@ export function ErrorState(props: { error: ApiError; onRetry?: () => void }) {
   return (
     <div role="alert" className="rounded-lg border border-danger/50 bg-danger-soft p-5 text-ink">
       <p className="font-semibold text-danger">Something went wrong</p>
-      <p className="mt-1">{props.error.message}</p>
+      <p className="mt-1">
+        <FeedbackText>{props.error.message}</FeedbackText>
+      </p>
       {props.onRetry ? (
         <button
           type="button"

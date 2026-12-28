@@ -243,6 +243,7 @@ export const AssessmentSubmitRequestSchema = z.object({
 });
 export type AssessmentSubmitRequest = z.infer<typeof AssessmentSubmitRequestSchema>;
 
+// `title` and `feedback` are inline Markdown (code spans only); see RequirementResultSchema.
 export const AssessmentItemResultSchema = z.object({
   itemId: IdSchema,
   kind: z.enum(['question', 'exercise']),

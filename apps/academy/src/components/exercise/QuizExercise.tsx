@@ -10,7 +10,7 @@ import { toApiError } from '../../api/toApiError.ts';
 import { primaryButton, secondaryButton } from '../buttons.ts';
 import { ErrorState } from '../States.tsx';
 import { QuestionField } from './QuestionField.tsx';
-import { ResultPanel } from './ResultPanel.tsx';
+import { QUIZ_ANSWER_LABELS, ResultPanel } from './ResultPanel.tsx';
 import { useExerciseHelp } from './useExerciseHelp.tsx';
 
 export function QuizExercise(props: {
@@ -112,7 +112,11 @@ export function QuizExercise(props: {
       {error ? <ErrorState error={error} /> : null}
       {help.panels}
       {submission ? (
-        <ResultPanel result={submission.result} submissionId={submission.submissionId} />
+        <ResultPanel
+          result={submission.result}
+          submissionId={submission.submissionId}
+          answerLabels={QUIZ_ANSWER_LABELS}
+        />
       ) : null}
     </div>
   );

@@ -2,6 +2,7 @@ import type { EvaluationResult, RequirementResult } from '@academy/shared';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { linkClass, recommendationTarget } from '../../pages/DashboardPage.tsx';
+import { FeedbackText } from '../FeedbackText.tsx';
 
 const MARK: Record<RequirementResult['status'], { icon: string; label: string; tone: string }> = {
   met: { icon: '✓', label: 'Met', tone: 'text-success' },
@@ -16,6 +17,19 @@ function headingText(result: EvaluationResult): string {
   return 'Something went wrong while checking';
 }
 
+/** The captions above the two answer boxes of a requirement that was not met. */
+export interface AnswerLabels {
+  expected: string;
+  actual: string;
+}
+
+/** Code exercises compare printed output; quizzes compare answers, so they pass their own words. */
+export const CODE_ANSWER_LABELS: AnswerLabels = { expected: 'Expected', actual: 'Your output' };
+export const QUIZ_ANSWER_LABELS: AnswerLabels = {
+  expected: 'Correct answer',
+  actual: 'Your answer',
+};
+
 export function ResultPanel(props: {
   result: EvaluationResult;
   submissionId?: string;
@@ -23,12 +37,18 @@ export function ResultPanel(props: {
   headingLevel?: 2 | 3 | 4;
   /** Text placed before the status line, for panels that sit inside a larger result. */
   headingPrefix?: string;
+  /** Captions for the expected and actual boxes. Defaults to the code-exercise wording. */
+  answerLabels?: AnswerLabels;
+  /** Move focus to the status line when the panel appears or changes. Default: true. */
+  focusOnMount?: boolean;
 }) {
   const { result } = props;
+  const labels = props.answerLabels ?? CODE_ANSWER_LABELS;
+  const focusOnMount = props.focusOnMount ?? true;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    headingRef.current?.focus();
-  }, [result]);
+    if (focusOnMount) headingRef.current?.focus();
+  }, [result, focusOnMount]);
   const Heading = `h${props.headingLevel ?? 4}` as 'h2' | 'h3' | 'h4';
   const tone =
     result.status === 'passed'
@@ -60,19 +80,23 @@ export function ResultPanel(props: {
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-ink">
                     <span className="sr-only-text">{mark.label}: </span>
-                    {r.text}
+                    <FeedbackText>{r.text}</FeedbackText>
                   </p>
-                  {r.message ? <p className="text-muted">{r.message}</p> : null}
+                  {r.message ? (
+                    <p className="text-muted">
+                      <FeedbackText>{r.message}</FeedbackText>
+                    </p>
+                  ) : null}
                   {r.status === 'not-met' && r.expected !== undefined && r.actual !== undefined ? (
                     <div className="mt-2 grid gap-3 @md:grid-cols-2">
                       <div>
-                        <p className="note mb-1">Expected</p>
+                        <p className="note mb-1">{labels.expected}</p>
                         <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border border-line bg-sunken p-2 font-mono text-sm">
                           {r.expected}
                         </pre>
                       </div>
                       <div>
-                        <p className="note mb-1">Your output</p>
+                        <p className="note mb-1">{labels.actual}</p>
                         <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border border-line bg-sunken p-2 font-mono text-sm">
                           {r.actual}
                         </pre>
@@ -89,7 +113,9 @@ export function ResultPanel(props: {
       {result.errors.map((err, i) => (
         <div key={i} className="border-l-4 border-danger pl-3">
           <p className="font-mono text-sm font-medium text-danger">{err.message}</p>
-          <p className="text-ink">{err.explanation}</p>
+          <p className="text-ink">
+            <FeedbackText>{err.explanation}</FeedbackText>
+          </p>
           {err.line ? <p className="note">on line {err.line}</p> : null}
         </div>
       ))}
@@ -138,7 +164,9 @@ export function ResultPanel(props: {
                 <Link to={recommendationTarget(r)} className={linkClass}>
                   {r.title}
                 </Link>
-                <p className="text-sm text-muted">{r.reason}</p>
+                <p className="text-sm text-muted">
+                  <FeedbackText>{r.reason}</FeedbackText>
+                </p>
               </li>
             ))}
           </ul>

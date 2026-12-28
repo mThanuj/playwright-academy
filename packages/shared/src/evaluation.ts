@@ -11,6 +11,20 @@ export const CategorySchema = z.enum([
 ]);
 export type Category = z.infer<typeof CategorySchema>;
 
+/**
+ * Inline Markdown in learner-facing strings. The grading code writes some feedback strings with
+ * `code spans` (backticks) around exact text, commands and file names, and the UI shows only code
+ * spans: everything else in the string is plain text. Do not put other Markdown (emphasis, links,
+ * lists) in these fields; it is not rendered. The strings with code spans are:
+ * - `RequirementResult.text` and `RequirementResult.message`
+ * - `ResultError.explanation`
+ * - `Recommendation.reason`
+ * - `AssessmentItemResult.title` and `AssessmentItemResult.feedback` (in `api.ts`)
+ * These strings can contain text the learner produced (a printed line, a typed answer), so the UI
+ * must never read it as HTML or as full Markdown. All other string fields are plain text, shown
+ * as written: `expected`, `actual`, `ResultError.message`, `ResultLog.text` and `limitations`.
+ * (`AssessmentItemResult.explanation` is different: the UI renders it as full Markdown.)
+ */
 export const RequirementResultSchema = z.object({
   criterionId: IdSchema,
   text: z.string(),
