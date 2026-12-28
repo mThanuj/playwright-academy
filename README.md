@@ -6,12 +6,11 @@ automation with Playwright in JavaScript and TypeScript. Lessons, quizzes, codin
 hints and worked solutions, assessments, and automatic feedback all ship in this repository and work
 offline after installation. There are no accounts, no paid services, and no AI services.
 
-**Status.** Milestone 1 is in progress. It contains one module, "Getting started" (what programs,
+**Status.** Milestone 1 is done. It contains one module, "Getting started" (what programs,
 tests, and automation are; files, folders, and the terminal; installing Node.js; your first
 JavaScript program), with a dashboard, lessons, a code editor that runs your code safely, an
-assessment, and saved progress. The rest of the curriculum is planned. Verification of Milestone 1
-has not finished, so see [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for what is
-verified today and [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) for what comes next.
+assessment, and saved progress. The rest of the curriculum is planned. See
+[docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for what is verified and how and [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) for what comes next.
 
 ## Who it is for
 

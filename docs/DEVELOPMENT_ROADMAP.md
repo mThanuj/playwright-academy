@@ -11,16 +11,16 @@ verification has run and the results are recorded in
 
 ## Status at a glance
 
-| M   | Delivers                                                                           | Status                             |
-| --- | ---------------------------------------------------------------------------------- | ---------------------------------- |
-| 1   | Vertical slice: every layer, minimal, plus the `getting-started` module            | In progress (verification pending) |
-| 2   | Full Phase 1 programming curriculum                                                | Planned                            |
-| 3   | Phases 2 and 3 (web and testing fundamentals) and the first practice playgrounds   | Planned                            |
-| 4   | Phase 4: Playwright fundamentals, learner workspace and CLI                        | Planned                            |
-| 5   | Phases 5 and 6: intermediate and advanced Playwright                               | Planned                            |
-| 6   | Phase 7 (TypeScript), Phase 8 (framework development), business practice apps      | Planned                            |
-| 7   | Phase 9 (industry practices), Phase 10 (capstone), final assessments               | Planned                            |
-| 8   | Content review, accessibility and usability, reliability, docs, final verification | Planned                            |
+| M   | Delivers                                                                           | Status                     |
+| --- | ---------------------------------------------------------------------------------- | -------------------------- |
+| 1   | Vertical slice: every layer, minimal, plus the `getting-started` module            | Done (verified 2026-12-28) |
+| 2   | Full Phase 1 programming curriculum                                                | Planned                    |
+| 3   | Phases 2 and 3 (web and testing fundamentals) and the first practice playgrounds   | Planned                    |
+| 4   | Phase 4: Playwright fundamentals, learner workspace and CLI                        | Planned                    |
+| 5   | Phases 5 and 6: intermediate and advanced Playwright                               | Planned                    |
+| 6   | Phase 7 (TypeScript), Phase 8 (framework development), business practice apps      | Planned                    |
+| 7   | Phase 9 (industry practices), Phase 10 (capstone), final assessments               | Planned                    |
+| 8   | Content review, accessibility and usability, reliability, docs, final verification | Planned                    |
 
 ## Milestone 1: vertical slice
 
@@ -35,8 +35,9 @@ and recommendations; the academy web app (dashboard, curriculum, lesson workspac
 editor, assessments, results, reference, settings); the `getting-started` module; the end-to-end
 tests and CI workflow; documentation; four project skills.
 
-**What is not finished.** Final verification and the first CI run are still ahead. Until they have
-run, no M1 acceptance item is claimed as met. The acceptance list is:
+**Verification.** All seven acceptance items are met, with the evidence in
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#milestone-1-acceptance-final-verification-2026-12-28)
+(GitHub Actions run 52311679012 on `6f81016`, plus a fresh-clone run). The acceptance list is:
 
 1. The content validator passes; every reference solution passes and every starter fails.
 2. The sandbox denies file-system, network, child-process, worker, and environment access, and
@@ -48,8 +49,7 @@ run, no M1 acceptance item is claimed as met. The acceptance list is:
 6. Lint, typecheck, and all tests pass locally and in GitHub Actions.
 7. The documentation reflects exactly what is implemented.
 
-When all seven are verified, the final verification task records the evidence in
-`IMPLEMENTATION_STATUS.md` and changes this milestone to "Done".
+Not yet checked: running `npm start` by hand in a normal terminal, and Windows (planned for M2).
 
 ## Later milestones
 
