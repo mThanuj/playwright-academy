@@ -1,0 +1,21 @@
+apps/academy/src/pages/results/SubmissionReportPage.tsx
+  s_0da001bb3e795e::t_706c898974fa1a 1,7-12,32-47,50-66,71-74,76-77,79-81,120-126,130,143-183
+apps/academy/test/report-page.test.tsx
+  s_0da001bb3e795e::t_9e02f17f3b6e4f 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "dfd4114870bf1f9f8e1466e4a1934cb40f2b91a0",
+  "prompts": {},
+  "sessions": {
+    "s_0da001bb3e795e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-af7d9255d04cce9d0",
+        "model": "unknown"
+      },
+      "human_author": "mthanuj <mullagurithanuj0@gmail.com>"
+    }
+  }
+}
