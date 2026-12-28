@@ -1,5 +1,6 @@
 // Runs INSIDE the locked-down child process (see index.ts for the flags).
-// Protocol: reads one JSON request from stdin: { code: string, timeoutMs: number, maxOutputBytes: number }.
+// Protocol: reads one JSON request from stdin:
+//   { code: string, timeoutMs: number, maxOutputBytes: number, maxLogEntries: number }.
 // Writes newline-delimited JSON to stdout:
 //   {"t":"log","s":"stdout"|"stderr","x":"text"}      one per console call, in order
 //   {"t":"done","kind":"ok"|"runtime-error"|"syntax-error"|"timeout"|"output-limit","error"?:{...}}
@@ -182,7 +183,7 @@ process.on('unhandledRejection', (reason) => finish('runtime-error', errorInfo(r
 let input = '';
 process.stdin.setEncoding('utf8');
 for await (const chunk of process.stdin) input += chunk;
-const { code, timeoutMs, maxOutputBytes } = JSON.parse(input);
+const { code, timeoutMs, maxOutputBytes, maxLogEntries } = JSON.parse(input);
 
 for (const name of PROCESS_CAPABILITIES) delete process[name];
 
@@ -382,7 +383,11 @@ function received(value) {
 
 const format = (args) =>
   formatWithOptions({ colors: false, depth: 4, customInspect: false }, ...args);
+// What the real stdout would print: each console call costs its text plus a newline, so an empty
+// line costs one byte and the queue in `send` cannot grow past the cap. The parent counts the same.
+const NEWLINE_BYTES = 1;
 let outputBytes = 0;
+let entries = 0;
 function log(stream, args) {
   if (finished) return;
   let text;
@@ -400,17 +405,19 @@ function log(stream, args) {
       clip(`console could not print this value: ${read.message}`, MAX_MESSAGE_LENGTH),
     );
   }
-  const size = Buffer.byteLength(text);
-  if (outputBytes + size > maxOutputBytes) {
-    const remaining = maxOutputBytes - outputBytes;
-    if (remaining > 0)
-      send({ t: 'log', s: stream, x: Buffer.from(text).subarray(0, remaining).toString() });
+  const size = Buffer.byteLength(text) + NEWLINE_BYTES;
+  if (entries >= maxLogEntries || outputBytes + size > maxOutputBytes) {
+    // Keep the part of the line that fits, with its newline, inside the cap.
+    const room = maxOutputBytes - outputBytes - NEWLINE_BYTES;
+    if (entries < maxLogEntries && room > 0)
+      send({ t: 'log', s: stream, x: Buffer.from(text).subarray(0, room).toString() });
     outputBytes = maxOutputBytes;
     finish('output-limit');
     // Stop the learner's synchronous loop: throwing is caught by runInContext below.
     throw new realm.Error('ACADEMY_OUTPUT_LIMIT');
   }
   outputBytes += size;
+  entries += 1;
   send({ t: 'log', s: stream, x: text });
 }
 

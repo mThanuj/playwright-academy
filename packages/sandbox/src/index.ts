@@ -27,10 +27,13 @@ export const DEFAULT_LIMITS: SandboxLimits = {
   timeoutMs: 3000,
   memoryMb: 64,
   maxOutputBytes: 100_000,
+  maxLogEntries: 5_000,
 };
 /** Extra wall-clock time for Node startup before the parent kills the child. */
 const STARTUP_GRACE_MS = 2000;
 const STDERR_CAP = 10_000;
+/** Each console call prints its text and a newline: both count toward `maxOutputBytes`. */
+const NEWLINE_BYTES = 1;
 /**
  * Slack on top of the longest log line the harness sends: JSON framing, plus a done message whose
  * error name and message the harness clips to 100 and 1000 characters.
@@ -153,13 +156,19 @@ function execute(
         return;
       }
       if (killedFor) return;
-      const size = Buffer.byteLength(message.x);
+      if (logs.length >= limits.maxLogEntries) {
+        truncated = true;
+        kill('output-limit');
+        return;
+      }
+      const size = Buffer.byteLength(message.x) + NEWLINE_BYTES;
       if (outputBytes + size > limits.maxOutputBytes) {
-        const remaining = limits.maxOutputBytes - outputBytes;
-        if (remaining > 0)
+        // Keep the part of the line that fits, with its newline, inside the cap.
+        const room = limits.maxOutputBytes - outputBytes - NEWLINE_BYTES;
+        if (room > 0)
           logs.push({
             stream: message.s,
-            text: Buffer.from(message.x).subarray(0, remaining).toString(),
+            text: Buffer.from(message.x).subarray(0, room).toString(),
           });
         outputBytes = limits.maxOutputBytes;
         truncated = true;
@@ -218,7 +227,12 @@ function execute(
       }
     });
     stdin.end(
-      JSON.stringify({ code, timeoutMs: limits.timeoutMs, maxOutputBytes: limits.maxOutputBytes }),
+      JSON.stringify({
+        code,
+        timeoutMs: limits.timeoutMs,
+        maxOutputBytes: limits.maxOutputBytes,
+        maxLogEntries: limits.maxLogEntries,
+      }),
     );
   });
 }

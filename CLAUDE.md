@@ -103,7 +103,8 @@ evaluation -> shared      sandbox -> shared (types only)
   `--allow-fs-write`, `--allow-net`, `--allow-child-process`, `--allow-worker`, or `--allow-addons`.
 - The environment is emptied (Windows keeps `SystemRoot` only). Learner code runs in its own `vm`
   realm. `vm` is a convenience, not the boundary: the process plus the permission model is.
-- Default limits: 3000 ms timeout (SIGKILL), 64 MB heap, 100 000 bytes of output, 2 concurrent runs.
+- Default limits: 3000 ms timeout (SIGKILL), 64 MB heap, 100 000 bytes of output (each console call
+  costs its text plus one newline byte), 5 000 console entries, 2 concurrent runs.
 - Changing the flags, limits, or harness requires updating the sandbox tests and `docs/SECURITY.md`.
 - The grader is not tamper-proof against the learner on their own machine. This is a learning tool.
 - Dependency install scripts run only for packages listed in root `package.json` `allowScripts`

@@ -39,6 +39,8 @@ export const SandboxLimitsSchema = z.object({
   timeoutMs: z.number().int().min(100).max(10_000),
   memoryMb: z.number().int().min(16).max(512),
   maxOutputBytes: z.number().int().min(1_000).max(1_000_000),
+  /** Most console calls kept; the run ends as `output-limit` at the next one. */
+  maxLogEntries: z.number().int().min(1).max(1_000_000),
 });
 export type SandboxLimits = z.infer<typeof SandboxLimitsSchema>;
 

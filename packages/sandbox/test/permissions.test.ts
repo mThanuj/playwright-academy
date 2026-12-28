@@ -111,7 +111,7 @@ function runHarness(flags: string[], code: string) {
     cwd: dirname(HARNESS_PATH),
     env: sandboxEnv(),
     encoding: 'utf8',
-    input: JSON.stringify({ code, timeoutMs: 2000, maxOutputBytes: 10_000 }),
+    input: JSON.stringify({ code, timeoutMs: 2000, maxOutputBytes: 10_000, maxLogEntries: 5_000 }),
   });
   const messages = r.stdout
     .split('\n')
@@ -239,6 +239,7 @@ describe('learner code cannot reach the host process', () => {
           code: 'console.log("still talking")',
           timeoutMs: 2000,
           maxOutputBytes: 1000,
+          maxLogEntries: 100,
         }),
       },
     );
