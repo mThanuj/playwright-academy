@@ -12,6 +12,35 @@ JavaScript program), with a dashboard, lessons, a code editor that runs your cod
 assessment, and saved progress. The rest of the curriculum is planned. See
 [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for what is verified and how and [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) for what comes next.
 
+## What this project demonstrates
+
+Playwright Academy is a full-stack TypeScript project built to be verified, not just to run. Today it
+ships one module (`getting-started`: 5 lessons, 11 exercises, 28 questions, and an assessment).
+Milestone 1 is the only finished milestone; the rest of the curriculum is planned (see the
+[roadmap](docs/DEVELOPMENT_ROADMAP.md)). What exists now:
+
+- **Sandboxed code runner.** Learner JavaScript never runs in the API process. It runs in a child
+  process under Node's permission model (no file-write, network, child-process, or worker access),
+  with a timeout, a memory limit, and output caps. See [Security](docs/SECURITY.md) for what the
+  sandbox does and does not guarantee, including its known residual risks.
+- **Grading and assessment engine.** A pure evaluation package grades program output and quiz
+  answers, and an assessment flow supports seeded variants, partial credit, and attempt history. It
+  states its own limits (code style and Playwright runs are not graded yet). See
+  [Assessment engine](docs/ASSESSMENT_ENGINE.md).
+- **Curriculum content checks.** `npm run content:check` validates all content and runs every
+  exercise's reference solution (must pass) and starter code (must fail).
+- **Typed contracts end to end.** zod schemas in one shared package validate content, API bodies, and
+  grading results on both the server and the client, with ESLint enforcing package import
+  boundaries. See [Architecture](docs/ARCHITECTURE.md).
+- **Test layers and CI.** Vitest suites (unit, content, sandbox, API integration against a temporary
+  SQLite database) and Playwright end-to-end tests, including axe accessibility checks in light and
+  dark themes. GitHub Actions runs lint, format check, typecheck, tests, content check, and e2e. At
+  the Milestone 1 commit, the recorded CI run shows 412 unit and integration tests and 27 e2e tests
+  passing; the evidence is in [Implementation status](docs/IMPLEMENTATION_STATUS.md).
+- **Honest status docs.** A feature is marked "Verified" only when its evidence command was run.
+
+Stack: React 19, Vite, Tailwind, Express 5, Prisma with SQLite, Node 26.
+
 ## Who it is for
 
 - **Learners** who are new to programming and testing and want a guided path to Playwright. You do
